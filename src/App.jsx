@@ -7,7 +7,7 @@ import { SITE, STATUS_HELP, STATUS_LABELS } from './site.config';
 function clean(value){ return String(value || '').trim(); }
 function labelStatus(status){ return STATUS_LABELS[status || 'new'] || status || 'Received'; }
 function helpStatus(status){ return STATUS_HELP[status || 'new'] || 'Your request is being reviewed.'; }
-function formatDate(value){ return value ? new Date(value).toLocaleString([], { dateStyle:'medium', timeStyle:'short' }) : '—'; }
+function formatDate(value){ return value ? new Date(value).toLocaleString([], { dateStyle:'medium', timeStyle:'short' }) : '-'; }
 function initials(email){ return clean(email).slice(0,2).toUpperCase() || 'CL'; }
 
 function App(){
@@ -497,7 +497,7 @@ function RequestDetail({ request, messages, session, onMessageSent }){
       <div className="info-grid">
         <div>
           <span>Business</span>
-          <strong>{request.business_name || '—'}</strong>
+          <strong>{request.business_name || '-'}</strong>
         </div>
 
         <div>
@@ -507,7 +507,7 @@ function RequestDetail({ request, messages, session, onMessageSent }){
 
         <div>
           <span>Phone</span>
-          <strong>{request.phone || '—'}</strong>
+          <strong>{request.phone || '-'}</strong>
         </div>
 
         <div>
