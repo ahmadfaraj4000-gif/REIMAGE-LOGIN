@@ -1,3 +1,4 @@
+import ProjectAgreement from './ProjectAgreement';
 import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
@@ -45,6 +46,8 @@ function App(){
     return <ShellNotice title="Loading portal" text="Checking your login session..." />;
   }
 
+  const agreement = new URLSearchParams(window.location.search).get('agreement');
+  if (agreement && session) return <ProjectAgreement key={session.user.id + agreement} id={agreement}/>;
   return session ? <Portal session={session} /> : <Auth />;
 }
 

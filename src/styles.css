@@ -15,3 +15,16 @@
   background:#fff0f0!important;
   color:#8f1d1d!important;
 }
+
+.project-agreement { max-width: 52rem; margin: 2rem auto; padding: clamp(1rem,4vw,2.5rem); background: white; color: #102635; }
+.project-agreement article { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; }
+.project-agreement form { display: grid; gap: 1rem; margin: 2rem 0; }
+.project-agreement .signature-pad-header { display: flex; align-items: center; justify-content: space-between; margin: .5rem 0; }
+.project-agreement canvas { width: 100%; height: auto; display: block; touch-action: none; outline: 1px solid #8999a2; }
+.project-agreement .executed-signature img { display: block; width: min(100%,25rem); }
+.project-agreement > a { display: block; margin-top: 1rem; }
+@media print {
+  .project-agreement { margin: 0; padding: 0; max-width: none; }
+  .project-agreement button,.project-agreement form,.project-agreement > a { display: none; }
+  .executed-signature { break-inside: avoid; }
+}
