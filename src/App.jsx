@@ -107,7 +107,7 @@ function PurchaseProgress({userId}){
   useEffect(()=>{
     let current=true;
     async function refresh(){
-      const {data,error}=await supabase.from('store_orders').select('id,title,stage,stages,note,subscription_status,updated_at')
+      const {data,error}=await supabase.from('store_orders').select('id,title,stage,stages,note,subscription_status,updated_at,store_history(stage,note,changed_at)')
         .eq('customer_id',userId).order('created_at',{ascending:false});
       if(!current)return;
       if(!error)setOrders(data);
@@ -123,7 +123,10 @@ function PurchaseProgress({userId}){
       <h2>{o.title}</h2><p>{o.stage===1?'Payment received · Pending approval':o.stages[o.stage-1]}</p>
       <ol className="progress-track">{o.stages.map((label,i)=><li key={label} className={i<o.stage?'done':''} aria-current={i+1===o.stage?'step':undefined}>{label}</li>)}</ol>
       {o.note && <p>{o.note}</p>}{o.subscription_status && <small>Subscription · {o.subscription_status} · <a href="https://billing.stripe.com/p/login/bJe9AV8UWe3G3cT9Of5Ne00">Manage billing</a></small>}
-      <p className="muted">Updated {formatDate(o.updated_at)}</p>
+      <details><summary>Progress history</summary><ol className="update-history">
+        {[...(o.store_history || [])].sort((a,b)=>a.changed_at.localeCompare(b.changed_at)).map((event,i)=>
+          <li key={i}><strong>{o.stages[event.stage-1]}</strong> · {formatDate(event.changed_at)}{event.note && <p>{event.note}</p>}</li>)}
+      </ol></details>
     </article>)}</section>;
 }
 

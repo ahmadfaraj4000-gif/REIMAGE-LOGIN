@@ -36,3 +36,6 @@
 .progress-track .done {background:#d2eae0;color:#164b3b}
 .progress-track [aria-current=step] {outline:2px solid #a58946;font-weight:700}
 @media(max-width:600px){.progress-track{align-items:flex-start;flex-direction:column}}
+.purchase-card details,.info-box details{margin-top:1rem}
+.update-history{padding-inline-start:1.4rem}
+.update-history li{margin:.5rem 0}
