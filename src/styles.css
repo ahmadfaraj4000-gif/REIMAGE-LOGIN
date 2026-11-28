@@ -28,3 +28,11 @@
   .project-agreement button,.project-agreement form,.project-agreement > a { display: none; }
   .executed-signature { break-inside: avoid; }
 }
+.client-nav,.progress-track {display:flex;flex-wrap:wrap;gap:.6rem;margin-bottom:1rem}
+.client-nav [aria-pressed=true] {box-shadow:inset 0 -3px #17716a}
+.purchase-card {margin:1.2rem 0;border-top:1px solid #cfdad5;padding:1rem 0}
+.progress-track {list-style:none;padding:0;margin:1rem 0}
+.progress-track li {padding:.55rem .9rem;border-radius:20px;background:#ecf0ed;color:#455968}
+.progress-track .done {background:#d2eae0;color:#164b3b}
+.progress-track [aria-current=step] {outline:2px solid #a58946;font-weight:700}
+@media(max-width:600px){.progress-track{align-items:flex-start;flex-direction:column}}

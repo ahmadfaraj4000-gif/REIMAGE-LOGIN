@@ -46,6 +46,7 @@ function App(){
     return <ShellNotice title="Loading portal" text="Checking your login session..." />;
   }
 
+  if(new URLSearchParams(location.hash.slice(1)).has('store_token')) return <Auth/>;
   const agreement = new URLSearchParams(window.location.search).get('agreement');
   if (agreement && session) return <ProjectAgreement key={session.user.id + agreement} id={agreement}/>;
   return session ? <Portal session={session} /> : <Auth />;
@@ -65,110 +66,69 @@ function ShellNotice({ title, text }){
 }
 
 function Auth(){
-  const [mode, setMode] = useState('login');
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [notice, setNotice] = useState('');
-  const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const token = new URLSearchParams(location.hash.slice(1)).get('store_token');
 
   async function submit(e){
     e.preventDefault();
-
     setBusy(true);
-    setError(false);
-    setNotice(mode === 'login' ? 'Signing in...' : 'Creating account...');
-
-    const payload = { email: clean(email), password };
-
-    const result = mode === 'login'
-      ? await supabase.auth.signInWithPassword(payload)
-      : await supabase.auth.signUp(payload);
-
-    setBusy(false);
-
-    if(result.error){
-      setError(true);
-      setNotice(result.error.message);
-      return;
-    }
-
-    if(mode === 'signup'){
-      setNotice('Account created. Check your email if Supabase confirmation is enabled.');
-    }
+    try {
+      if(token){
+        const { error } = await supabase.auth.verifyOtp({token_hash:token, type:'email'});
+        if(error) throw error;
+        history.replaceState(null, '', location.pathname + location.search);
+        location.reload();
+      } else {
+        const agreement = new URLSearchParams(location.search).get('agreement');
+        const {error} = await supabase.functions.invoke('storefront/login',{body:{email:email.trim(),agreement}});
+        if(error) throw error;
+        setNotice('If this email is linked to a purchase or client account, your sign-in link is on its way.');
+      }
+    } catch {
+      if(token) history.replaceState(null,'',location.pathname+location.search);
+      setNotice(token ? 'This link has expired or was already used. Request a fresh link below.' : 'Unable to send a sign-in link. Please try again.');
+    } finally {setBusy(false);}
   }
+  return <main className="auth-wrap"><form className="auth-card" onSubmit={submit}>
+    <img src={SITE.logo} className="auth-logo" alt="RE IMAGE"/><div className="kicker">Client portal</div>
+    <h1>{token ? 'Open your portal' : 'Client sign-in'}</h1>
+    {token ? <p>Continue to your purchases and project updates.</p> : <label>Email used at checkout
+      <input className="input" type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label>}
+    <button className="btn btn-primary full" disabled={busy}>{busy ? 'Please wait…' : token ? 'Open my portal' : 'Email me a magic link'}</button>
+    <p role="status">{notice}</p>
+  </form></main>;
+}
 
-  async function resetPassword(){
-    if(!clean(email)){
-      setError(true);
-      setNotice('Enter your email first, then press reset password.');
-      return;
+function PurchaseProgress({userId}){
+  const [orders,setOrders]=useState([]);
+  const [status,setStatus]=useState('Loading purchases…');
+  useEffect(()=>{
+    let current=true;
+    async function refresh(){
+      const {data,error}=await supabase.from('store_orders').select('id,title,stage,stages,note,subscription_status,updated_at')
+        .eq('customer_id',userId).order('created_at',{ascending:false});
+      if(!current)return;
+      if(!error)setOrders(data);
+      setStatus(error ? 'Unable to load purchases.' : data.length ? '' : 'Your purchases will appear here.');
     }
-
-    const { error: resetError } = await supabase.auth.resetPasswordForEmail(clean(email), {
-      redirectTo: window.location.origin
-    });
-
-    setError(!!resetError);
-    setNotice(resetError ? resetError.message : 'Password reset email sent.');
-  }
-
-  return (
-    <main className="auth-wrap">
-      <form className="auth-card" onSubmit={submit}>
-        <img src={SITE.logo} className="auth-logo" alt="RE IMAGE logo" />
-        <div className="kicker">{SITE.portalName}</div>
-
-        <h1>{mode === 'login' ? 'Client Login' : 'Create Client Account'}</h1>
-        <p className="muted">Submit service requests, track status, and message the RE IMAGE team.</p>
-
-        <label>Email</label>
-        <input
-          className="input"
-          type="email"
-          value={email}
-          onChange={e => setEmail(e.target.value)}
-          required
-          placeholder="client@email.com"
-        />
-
-        <label>Password</label>
-        <input
-          className="input"
-          type="password"
-          value={password}
-          onChange={e => setPassword(e.target.value)}
-          required
-          placeholder="Password"
-          minLength="6"
-        />
-
-        <button className="btn btn-primary full" disabled={busy}>
-          {mode === 'login' ? 'Log In' : 'Create Account'}
-        </button>
-
-        {notice && <div className={`notice show ${error ? 'error' : ''}`}>{notice}</div>}
-
-        <div className="auth-links">
-          <button
-            type="button"
-            onClick={() => {
-              setMode(mode === 'login' ? 'signup' : 'login');
-              setNotice('');
-              setError(false);
-            }}
-          >
-            {mode === 'login' ? 'Need an account?' : 'Already have an account?'}
-          </button>
-
-          <button type="button" onClick={resetPassword}>Reset password</button>
-        </div>
-      </form>
-    </main>
-  );
+    refresh();
+    const timer=setInterval(refresh,15000);window.addEventListener('focus',refresh);
+    return ()=>{current=false;clearInterval(timer);window.removeEventListener('focus',refresh);};
+  },[userId]);
+  return <section className="requests-card pad"><div className="kicker">Client dashboard</div><h1>Purchase progress</h1>
+    {status && <p role="status">{status}</p>}
+    {orders.map(o=><article key={o.id} className="purchase-card">
+      <h2>{o.title}</h2><p>{o.stage===1?'Payment received · Pending approval':o.stages[o.stage-1]}</p>
+      <ol className="progress-track">{o.stages.map((label,i)=><li key={label} className={i<o.stage?'done':''} aria-current={i+1===o.stage?'step':undefined}>{label}</li>)}</ol>
+      {o.note && <p>{o.note}</p>}{o.subscription_status && <small>Subscription · {o.subscription_status} · <a href="https://billing.stripe.com/p/login/bJe9AV8UWe3G3cT9Of5Ne00">Manage billing</a></small>}
+      <p className="muted">Updated {formatDate(o.updated_at)}</p>
+    </article>)}</section>;
 }
 
 function Portal({ session }){
+  const [section, setSection] = useState('progress');
   const [requests, setRequests] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -253,7 +213,11 @@ function Portal({ session }){
       </header>
 
       <main className="main">
-        <section className="hero-panel">
+        <nav className="client-nav" aria-label="Client sections">
+          <button className="btn btn-light" aria-pressed={section==='progress'} onClick={()=>setSection('progress')}>Progress</button>
+          <button className="btn btn-light" aria-pressed={section==='requests'} onClick={()=>setSection('requests')}>Requests and messages</button>
+        </nav>
+        {section==='progress' ? <PurchaseProgress userId={session.user.id}/> : <><section className="hero-panel">
           <div>
             <div className="kicker">Client dashboard</div>
             <h1>Track your requests</h1>
@@ -275,7 +239,7 @@ function Portal({ session }){
             {loading ? (
               <p className="muted pad">Loading requests...</p>
             ) : requests.length === 0 ? (
-              <p className="muted pad">No requests yet. Submit one above to test the portal.</p>
+              <p className="muted pad">No requests yet.</p>
             ) : (
               requests.map(r => (
                 <button
@@ -304,6 +268,7 @@ function Portal({ session }){
             )}
           </div>
         </section>
+        </>}
       </main>
     </div>
   );

@@ -5,20 +5,9 @@ export const SITE = {
   loginDomain: 'https://login.reimagebs.com',
   logo: '/logo.png',
   services: [
-    'Consultation',
-    'Business Funding',
-    'Growth Foundation',
-    'Full Scale System',
-    'Website Development',
-    'Static Website + SEO',
-    'Dynamic Website with QR & Status Page',
-    'Dynamic Website with Payments & Scripted Chatbot',
-    'Business Portal Suite',
-    'AI Automation Suite',
-    'AI Receptionist Phone',
-    'AI Web Receptionist Chatbot',
-    'AI Automation',
-    'General Question'
+    'Foundation', 'Business Hub', 'Operations', 'Enterprise', 'Growth Foundation', 'Full Scale System',
+    'Time Station', 'Customized Business Cards', 'Single-link QR Display Stand', 'QR Stand with Custom Landing Page',
+    'Discover Directory Listing', 'Discover Featured Placement', 'Discover First Pick', 'Consultation', 'General Question'
   ]
 };
 
