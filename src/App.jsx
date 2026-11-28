@@ -82,7 +82,7 @@ function Auth(){
         location.reload();
       } else {
         const agreement = new URLSearchParams(location.search).get('agreement');
-        const {error} = await supabase.functions.invoke('storefront/login',{body:{email:email.trim(),agreement}});
+        const {error} = await supabase.functions.invoke('storefront/login',{body:{email:email.trim(),agreement,order:new URLSearchParams(location.search).get("order")}});
         if(error) throw error;
         setNotice('If this email is linked to a purchase or client account, your sign-in link is on its way.');
       }
@@ -92,7 +92,7 @@ function Auth(){
     } finally {setBusy(false);}
   }
   return <main className="auth-wrap"><form className="auth-card" onSubmit={submit}>
-    <img src={SITE.logo} className="auth-logo" alt="RE IMAGE"/><div className="kicker">Client portal</div>
+    <img src={SITE.logo} className="auth-logo" alt="RE IMAGE"/>
     <h1>{token ? 'Open your portal' : 'Client sign-in'}</h1>
     {token ? <p>Continue to your purchases and project updates.</p> : <label>Email used at checkout
       <input className="input" type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label>}
@@ -117,10 +117,13 @@ function PurchaseProgress({userId}){
     const timer=setInterval(refresh,15000);window.addEventListener('focus',refresh);
     return ()=>{current=false;clearInterval(timer);window.removeEventListener('focus',refresh);};
   },[userId]);
-  return <section className="requests-card pad"><div className="kicker">Client dashboard</div><h1>Purchase progress</h1>
+  const orderId = new URLSearchParams(location.search).get('order');
+  const visible = orderId ? orders.filter(order => order.id === orderId) : orders;
+  return <section className="requests-card pad">{orderId && <a href="/">← All purchases</a>}<h1>{orderId && visible.length ? visible[0].title : 'Purchase progress'}</h1>
+    {orderId && !visible.length && !status && <p>This purchase is unavailable for this account.</p>}
     {status && <p role="status">{status}</p>}
-    {orders.map(o=><article key={o.id} className="purchase-card">
-      <h2>{o.title}</h2><p>{o.stage===1?'Payment received · Pending approval':o.stages[o.stage-1]}</p>
+    {visible.map(o=><article key={o.id} className="purchase-card">
+      {!orderId && <h2>{o.title}</h2>}<p>{o.stage===1?'Payment received · Pending approval':o.stages[o.stage-1]}</p>
       <ol className="progress-track">{o.stages.map((label,i)=><li key={label} className={i<o.stage?'done':''} aria-current={i+1===o.stage?'step':undefined}>{label}</li>)}</ol>
       {o.note && <p>{o.note}</p>}{o.subscription_status && <small>Subscription · {o.subscription_status} · <a href="https://billing.stripe.com/p/login/bJe9AV8UWe3G3cT9Of5Ne00">Manage billing</a></small>}
       <details><summary>Progress history</summary><ol className="update-history">
@@ -222,7 +225,6 @@ function Portal({ session }){
         </nav>
         {section==='progress' ? <PurchaseProgress userId={session.user.id}/> : <><section className="hero-panel">
           <div>
-            <div className="kicker">Client dashboard</div>
             <h1>Track your requests</h1>
             <p className="muted">Submit a new request, view current status, and keep messages attached to each project.</p>
           </div>

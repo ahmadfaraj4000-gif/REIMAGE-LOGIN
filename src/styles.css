@@ -29,13 +29,27 @@
   .executed-signature { break-inside: avoid; }
 }
 .client-nav,.progress-track {display:flex;flex-wrap:wrap;gap:.6rem;margin-bottom:1rem}
-.client-nav [aria-pressed=true] {box-shadow:inset 0 -3px #17716a}
-.purchase-card {margin:1.2rem 0;border-top:1px solid #cfdad5;padding:1rem 0}
+.client-nav [aria-pressed=true] {box-shadow:inset 0 -3px #076fd9}
+.purchase-card {margin:1.2rem 0;border-top:1px solid #dfe5ec;padding:1rem 0}
 .progress-track {list-style:none;padding:0;margin:1rem 0}
-.progress-track li {padding:.55rem .9rem;border-radius:20px;background:#ecf0ed;color:#455968}
-.progress-track .done {background:#d2eae0;color:#164b3b}
-.progress-track [aria-current=step] {outline:2px solid #a58946;font-weight:700}
+.progress-track li {padding:.55rem .9rem;border-radius:20px;background:#f3f6fa;color:#5f6f82}
+.progress-track .done {background:#e9f2ff;color:#064689}
+.progress-track [aria-current=step] {outline:2px solid #076fd9;font-weight:700}
 @media(max-width:600px){.progress-track{align-items:flex-start;flex-direction:column}}
 .purchase-card details,.info-box details{margin-top:1rem}
 .update-history{padding-inline-start:1.4rem}
 .update-history li{margin:.5rem 0}
+
+/* Public homepage typography and surfaces. */
+:root { --portal-ink:#071426; --portal-text:#071426; --portal-muted:#5f6f82; --portal-line:#dfe5ec; --portal-shadow:none; --teal:#076fd9 }
+body { font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","Segoe UI",Arial,sans-serif; background:white!important; color:#071426!important; -webkit-font-smoothing:antialiased }
+body :is(button,input,select,textarea,h1,h2,h3,.brand span,.pos-layout,.crm-month-title) {font-family:inherit!important}
+body :is(h1,h2,h3,.brand,.tab,label,.btn) {text-transform:none;letter-spacing:normal}
+body :is(h1,h2,h3) {font-weight:600;line-height:1.18}
+body :is(.btn,.tab,label) {font-weight:500}
+body .btn-primary {background:#076fd9!important;border-color:#076fd9!important;box-shadow:none!important;color:white!important;border-radius:999px}
+body :is(.auth-card,.login-card,.table-card,.hero-panel,.requests-card,.detail-card,.info-box,.stat-card,.project-agreement){background:white!important;border:1px solid #dfe5ec!important;box-shadow:none!important;border-radius:20px}
+body :is(.auth-logo,.login-logo){object-fit:contain}
+body .topbar {background:white!important;box-shadow:none!important;border-color:#dfe5ec!important}
+
+.project-agreement{padding:clamp(18px,4vw,40px)}
