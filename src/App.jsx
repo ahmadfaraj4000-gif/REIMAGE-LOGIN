@@ -117,11 +117,20 @@ function PurchaseProgress({userId}){
   useEffect(()=>{
     let current=true;
     async function refresh(){
-      const {data,error}=await supabase.from('store_orders').select('id,title,stage,stages,note,subscription_status,updated_at,store_history(stage,note,changed_at)')
-        .eq('customer_id',userId).order('created_at',{ascending:false});
+      const rows=[];
+      const selectedOrder=new URLSearchParams(location.search).get('order');
+      for(let offset=0;current;offset+=500){
+        let query=supabase.from('store_orders').select('id,title,offer,created_at,amount_paid,contract_ends_at,stage,stages,note,subscription_status,updated_at,store_history(stage,note,changed_at)').eq('customer_id',userId);
+        if(selectedOrder)query=query.eq('id',selectedOrder);
+        const {data,error}=await query.order('created_at',{ascending:false}).order('id').range(offset,offset+499);
+        if(!current)return;
+        if(error){setStatus('Unable to load purchases.');return;}
+        rows.push(...data);
+        if(data.length<500)break;
+      }
       if(!current)return;
-      if(!error)setOrders(data);
-      setStatus(error ? 'Unable to load purchases.' : data.length ? '' : 'Your purchases will appear here.');
+      setOrders(rows);
+      setStatus(rows.length?'':selectedOrder?'This purchase is unavailable for this account.':'Your purchases will appear here.');
     }
     refresh();
     const timer=setInterval(refresh,15000);window.addEventListener('focus',refresh);
@@ -129,18 +138,26 @@ function PurchaseProgress({userId}){
   },[userId]);
   const orderId = new URLSearchParams(location.search).get('order');
   const visible = orderId ? orders.filter(order => order.id === orderId) : orders;
-  return <section className="requests-card pad">{orderId && <a href="/">← All purchases</a>}<h1>{orderId && visible.length ? visible[0].title : 'Purchase progress'}</h1>
+  const date = value=>new Intl.DateTimeFormat('en-US',{dateStyle:'long',timeZone:'America/New_York'}).format(new Date(value));
+  const money = cents=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(cents/100);
+  return <section className="requests-card pad purchase-log">{orderId && <a href="/">← All purchases</a>}<h1>{orderId && visible.length ? visible[0].title : 'Purchase history'}</h1>
     {orderId && !visible.length && !status && <p>This purchase is unavailable for this account.</p>}
     {status && <p role="status">{status}</p>}
-    {visible.map(o=><article key={o.id} className="purchase-card">
-      {!orderId && <h2>{o.title}</h2>}<p>{o.stage===1?'Payment received · Pending approval':o.stages[o.stage-1]}</p>
-      <ol className="progress-track">{o.stages.map((label,i)=><li key={label} className={i<o.stage?'done':''} aria-current={i+1===o.stage?'step':undefined}>{label}</li>)}</ol>
+    {visible.map(o=>{
+      const marketing=['growth-foundation','full-scale'].includes(o.offer);
+      const discover=o.offer.startsWith('discover');
+      const tracked=!marketing && !discover;
+      return <article key={o.id} className="purchase-card">
+      {!orderId && <h2>{o.title}</h2>}<p>{date(o.created_at)} · {money(o.amount_paid)} paid</p>
+      <p>{marketing?'Purchased':discover?(o.stage>=4?'Live on Discover':o.stage>=2?'Ad approved':'Ad received'):o.stages[o.stage-1]}</p>
+      {o.contract_ends_at && <p>Contract ends {date(o.contract_ends_at)}. Billing stops on that date. {Date.parse(o.contract_ends_at)<=Date.now() && <a href={'https://reimagebs.com/checkout.html?offer='+o.offer}>Start a new contract</a>}</p>}
+      {tracked && <ol className="progress-track">{o.stages.map((label,i)=><li key={label} className={i<o.stage?'done':''} aria-current={i+1===o.stage?'step':undefined}>{label}</li>)}</ol>}
       {o.note && <p>{o.note}</p>}{o.subscription_status && <small>Subscription · {o.subscription_status} · <a href="https://billing.stripe.com/p/login/bJe9AV8UWe3G3cT9Of5Ne00">Manage billing</a></small>}
-      <details><summary>Progress history</summary><ol className="update-history">
+      {tracked && <details><summary>Progress history</summary><ol className="update-history">
         {[...(o.store_history || [])].sort((a,b)=>a.changed_at.localeCompare(b.changed_at)).map((event,i)=>
           <li key={i}><strong>{o.stages[event.stage-1]}</strong> · {formatDate(event.changed_at)}{event.note && <p>{event.note}</p>}</li>)}
-      </ol></details>
-    </article>)}</section>;
+      </ol></details>}
+    </article>;})}</section>;
 }
 
 function Portal({ session }){
@@ -230,7 +247,7 @@ function Portal({ session }){
 
       <main className="main">
         <nav className="client-nav" aria-label="Client sections">
-          <button className="btn btn-light" aria-pressed={section==='progress'} onClick={()=>setSection('progress')}>Progress</button>
+          <button className="btn btn-light" aria-pressed={section==='progress'} onClick={()=>setSection('progress')}>Purchases</button>
           <button className="btn btn-light" aria-pressed={section==='requests'} onClick={()=>setSection('requests')}>Requests and messages</button>
         </nav>
         {section==='progress' ? <PurchaseProgress userId={session.user.id}/> : <><section className="hero-panel">
