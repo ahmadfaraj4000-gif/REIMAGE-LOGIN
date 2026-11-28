@@ -74,6 +74,7 @@ function Auth(){
   async function submit(e){
     e.preventDefault();
     setBusy(true);
+    setNotice('');
     try {
       if(token){
         const { error } = await supabase.auth.verifyOtp({token_hash:token, type:'email'});
@@ -81,12 +82,21 @@ function Auth(){
         history.replaceState(null, '', location.pathname + location.search);
         location.reload();
       } else {
-        const agreement = new URLSearchParams(location.search).get('agreement');
-        const {error} = await supabase.functions.invoke('storefront/login',{body:{email:email.trim(),agreement,order:new URLSearchParams(location.search).get("order")}});
-        if(error) throw error;
+        const params = new URLSearchParams(location.search);
+        const response = await fetch(import.meta.env.VITE_SUPABASE_URL + '/functions/v1/storefront/login', {
+          method: 'POST',
+          headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({email: email.trim(), agreement: params.get('agreement'), order: params.get('order')}),
+          signal: AbortSignal.timeout(20000)
+        });
+        if (!response.ok) throw new Error('Sign-in request failed');
         setNotice('If this email is linked to a purchase or client account, your sign-in link is on its way.');
       }
-    } catch {
+    } catch (error) {
+      if (!token && ['TimeoutError','AbortError','TypeError'].includes(error.name)) {
+        setNotice('The connection was interrupted. Check your inbox first, then try again if no link arrives.');
+        return;
+      }
       if(token) history.replaceState(null,'',location.pathname+location.search);
       setNotice(token ? 'This link has expired or was already used. Request a fresh link below.' : 'Unable to send a sign-in link. Please try again.');
     } finally {setBusy(false);}
