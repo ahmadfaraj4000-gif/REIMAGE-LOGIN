@@ -21,6 +21,23 @@ function formatDate(value){ return value ? new Date(value).toLocaleString([], { 
 function App(){
   const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [linkToken,setLinkToken]=useState(()=>new URLSearchParams(location.hash.slice(1)).get('store_token'));
+  const [linkError,setLinkError]=useState('');
+  const verification=useRef(null);
+  useEffect(()=>{
+    if(!linkToken || missingEnv)return;
+    let active=true;
+    verification.current??=supabase.auth.verifyOtp({token_hash:linkToken,type:'email'});
+    const finish=(session)=>{
+      if(!active)return;
+      history.replaceState(null,'',location.pathname+location.search);
+      if(session)setSession(session);
+      else setLinkError('This link has expired or was already used. Request a fresh sign-in link below.');
+      setLinkToken(null);
+    };
+    verification.current.then(({data,error})=>finish(error?null:data.session)).catch(()=>finish(null));
+    return ()=>{active=false;};
+  },[linkToken]);
 
   useEffect(() => {
     if(missingEnv){ 
@@ -53,7 +70,8 @@ function App(){
     return <ShellNotice title="Loading portal" text="Checking your login session..." />;
   }
 
-  if(new URLSearchParams(location.hash.slice(1)).has('store_token')) return <Auth/>;
+  if(linkToken)return <ShellNotice title="Signing you in" text="Opening your client portal…"/>;
+  if(linkError)return <Auth initialNotice={linkError}/>;
   const agreement = new URLSearchParams(window.location.search).get('agreement');
   if (agreement && session) return <ProjectAgreement key={session.user.id + agreement} id={agreement}/>;
   return session ? <Portal key={session.user.id} session={session} /> : <Auth />;
@@ -72,23 +90,15 @@ function ShellNotice({ title, text }){
   );
 }
 
-function Auth(){
+function Auth({initialNotice=''}){
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState('');
-  const token = new URLSearchParams(location.hash.slice(1)).get('store_token');
-
+  const [notice, setNotice] = useState(initialNotice);
   async function submit(e){
     e.preventDefault();
     setBusy(true);
     setNotice('');
     try {
-      if(token){
-        const { error } = await supabase.auth.verifyOtp({token_hash:token, type:'email'});
-        if(error) throw error;
-        history.replaceState(null, '', location.pathname + location.search);
-        location.reload();
-      } else {
         const params = new URLSearchParams(location.search);
         const response = await fetch(import.meta.env.VITE_SUPABASE_URL + '/functions/v1/storefront/login', {
           method: 'POST',
@@ -98,22 +108,20 @@ function Auth(){
         });
         if (!response.ok) throw new Error('Sign-in request failed');
         setNotice('If this email is linked to a purchase or client account, your sign-in link is on its way.');
-      }
     } catch (error) {
-      if (!token && ['TimeoutError','AbortError','TypeError'].includes(error.name)) {
+      if ( ['TimeoutError','AbortError','TypeError'].includes(error.name)) {
         setNotice('The connection was interrupted. Check your inbox first, then try again if no link arrives.');
         return;
       }
-      if(token) history.replaceState(null,'',location.pathname+location.search);
-      setNotice(token ? 'This link has expired or was already used. Request a fresh link below.' : 'Unable to send a sign-in link. Please try again.');
+      setNotice('Unable to send a sign-in link. Please try again.');
     } finally {setBusy(false);}
   }
   return <main className="auth-wrap"><form className="auth-card" onSubmit={submit}>
     <img src={SITE.logo} className="auth-logo" alt="RE IMAGE"/>
-    <h1>{token ? 'Open your portal' : 'Client sign-in'}</h1>
-    {token ? <p>Continue to your purchases and project updates.</p> : <label>Email used at checkout
-      <input className="input" type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label>}
-    <button className="btn btn-primary full" disabled={busy}>{busy ? 'Please wait…' : token ? 'Open my portal' : 'Email me a magic link'}</button>
+    <h1>Client sign-in</h1>
+    <label>Email used at checkout
+      <input className="input" type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label>
+    <button className="btn btn-primary full" disabled={busy}>{busy ? 'Please wait…' : 'Email me a magic link'}</button>
     <p role="status">{notice}</p>
   </form></main>;
 }
