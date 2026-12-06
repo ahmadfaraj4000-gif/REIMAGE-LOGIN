@@ -119,32 +119,66 @@ export function mountPurchase(root,{sku,offer,email='',contactDefaults={},create
   }
   let session,checkout,actions,busy=false;const mounted=[];
   const payment=el('section');payment.className='reimage-payment';payment.hidden=true;root.append(payment);
+  const placeholder=el('div');
+  placeholder.className='checkout-loading';
+  placeholder.hidden=true;
+  placeholder.setAttribute('aria-hidden','true');
+  placeholder.innerHTML='<i></i><i></i><i></i><i></i>';
+  feedback.after(placeholder);
+  function showLoading(stage){
+    form.hidden=true;
+    placeholder.dataset.stage=stage;
+    placeholder.hidden=false;
+    feedback.textContent=stage==='agreement'?'Loading agreement…':'Loading secure payment…';
+    feedback.scrollIntoView({block:'center'});
+  }
   form.onsubmit=async e=>{
-    e.preventDefault();if(busy)return;busy=true;start.disabled=true;feedback.textContent='Loading secure payment…';
+    e.preventDefault();if(busy)return;busy=true;start.disabled=true;
     try{
       const number=phone.value.trim();
       if(!/^\d{7,15}$/.test(number.replace(/\D/g,'')))throw new Error('Enter a valid phone number, including the area code.');
       const contact={presentation:'elements',buyerEmail:emailField.value.trim(),buyerPhone:number,approval:split && planChoice()==='full'?'self':choice(),...(split?{businessName:businessName.value.trim(),customerName:customerName.value.trim(),monthlyAutopay:monthlyConsent.checked,setupPlan:planChoice()}:{})};
       if(split){
+        showLoading('agreement');
         const preview=await createSession({...contact,agreementPreview:true});
+        if(!placeholder.isConnected)return;
+        placeholder.hidden=true;form.hidden=false;feedback.textContent='';
         const signature=await signAgreement(preview,contact.customerName);
-        if(!signature){feedback.textContent='';return;}
+        if(!signature){start.focus();return;}
         contact.signature=signature;
       }
+      showLoading('payment');
       session=await createSession(contact);
-      if(!root.isConnected)return;
+      if(!payment.isConnected)return;
       const stripe=await stripeClient(session.publishableKey);
       checkout=stripe.initCheckoutElementsSdk({clientSecret:session.clientSecret,elementsOptions:{appearance,syncAddressCheckbox:'billing'}});
       const ready=await checkout.loadActions();if(ready.type==='error')throw new Error(ready.error.message);
-      if(!root.isConnected)return;
+      if(!payment.isConnected)return;
       actions=ready.actions;
+      placeholder.hidden=true;
       payment.replaceChildren();form.hidden=true;payment.hidden=false;
       showSteps(progress,(listing||split)?3:2,listing,split);payment.append(el('h2','Payment'));progress.scrollIntoView({block:'start'});
       if(split){
         const plan=planChoice()==='40-30-30'?'40% today · 30% after the midpoint demo · 30% at completion':'40% today · 60% at completion';
         payment.append(el('p',planChoice()==='full'?'Setup paid in full today. Monthly maintenance starts 30 days after your domain goes live.':plan+'. Monthly billing starts one calendar month after your final setup payment clears.'));
       }
-      function mount(label,component){const host=el('div');payment.append(el('h3',label),host);component.mount(host);mounted.push(component);}
+      function mount(label,component){
+        const host=el('div');
+        host.className='stripe-field-loading';
+        host.setAttribute('aria-busy','true');
+        function loaded(){
+          host.classList.remove('stripe-field-loading');
+          host.setAttribute('aria-busy','false');
+        }
+        component.on('ready',loaded);
+        component.on('loaderror',event=>{
+          loaded();
+          feedback.textContent=event.error?.message || 'Unable to load secure payment fields. Refresh to try again.';
+        });
+        payment.append(el('h3',label),host);
+        component.mount(host);
+        mounted.push(component);
+      }
       if(offer.ship)mount('Shipping address',checkout.createShippingAddressElement({fields:{phone:'never'}}));
       mount('Billing name and address',checkout.createBillingAddressElement({fields:{phone:'never'}}));
       mount('Payment method',checkout.createPaymentElement({fields:{billingDetails:{name:'never',email:'never',phone:'never',address:'never'}}}));
@@ -168,7 +202,7 @@ export function mountPurchase(root,{sku,offer,email='',contactDefaults={},create
     }catch(err){
       for(const item of mounted.splice(0))item.destroy();
       showSteps(progress,(listing||split)?2:1,listing,split);form.hidden=false;payment.hidden=true;feedback.textContent=err.message || 'Unable to load payment.';
-    }finally{busy=false;start.disabled=false;}
+    }finally{placeholder.hidden=true;busy=false;start.disabled=false;}
   };
   return ()=>{for(const item of mounted)item.destroy();root.replaceChildren();};
 }
