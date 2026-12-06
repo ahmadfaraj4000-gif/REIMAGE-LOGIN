@@ -142,3 +142,10 @@
 .maintenance-ticket header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}.maintenance-ticket header span{color:#184d71;font-weight:600}
 .maintenance-ticket small{display:block;margin:5px 0 10px;color:#4d6376}.maintenance-ticket p{white-space:pre-wrap}
 @media(max-width:800px){.maintenance-layout{grid-template-columns:minmax(0,1fr);gap:16px}}
+
+.system-file-row {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 24px;padding:16px 0;border-top:1px solid #d6e0ea}
+.system-file-row:last-child {padding-bottom:0}
+.system-file-row strong,.system-file-row small {display:block}
+.system-file-row small {margin-top:4px;color:#536980}
+.system-file-actions {display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.system-file-actions button {margin:0}
