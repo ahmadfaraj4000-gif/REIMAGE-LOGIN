@@ -1,6 +1,6 @@
 import './project-tracker.css';
 export const labels=['Deposit received','Onboarding','In production','Customer review','Final payment','Domain connection','Live'];
-const hints=['RE IMAGE starts onboarding next.','RE IMAGE gathers the content and access needed for your build.','RE IMAGE is building your system and will share a preview here.','Review the preview. Approve it for launch or tell us what needs changing.','The preview is approved. Pay the remaining setup balance here.','Balance received. RE IMAGE can now connect the domain.','Your website is live. Monthly service starts at launch.'];
+const hints=['RE IMAGE starts onboarding next.','RE IMAGE gathers the content and access needed for your build.','RE IMAGE is building your system and will share a preview here.','Review the preview. Approve it for launch or tell us what needs changing.','The preview is approved. Pay the remaining setup balance here.','Balance received. RE IMAGE can now connect the domain.','Your website is live.'];
 export const money=cents=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(cents/100);
 export function element(tag,text,cls){
  const node=document.createElement(tag);if(text!=null)node.textContent=text;if(cls)node.className=cls;return node;
