@@ -109,5 +109,47 @@ dialog.system-signature {box-sizing:border-box;margin:auto;width:min(850px,96vw)
 .reimage-payment fieldset[hidden]{display:none!important}
 @media(max-width:600px){.reimage-payment .setup-plans{grid-template-columns:1fr}}
 
-.system-signature label.agreement-consent {display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border:1px solid #bac8d5;border-radius:10px;cursor:pointer}
-.system-signature .agreement-consent input[type=checkbox] {appearance:auto!important;accent-color:#073b73;width:18px!important;height:18px!important;min-height:0!important;flex:none;margin:2px 0 0!important;padding:0!important}
+dialog.system-signature.signing-form {
+  width:min(1040px,calc(100vw - 32px)); max-height:90dvh; margin:auto; padding:0;
+  box-sizing:border-box; overflow:auto; color:#17344c; background:#fff; border:1px solid #ccd8e3;
+  border-radius:20px; box-shadow:0 24px 90px #091e3840; font:inherit;
+}
+.system-signature.signing-form::backdrop {background:rgb(7 23 43 / 65%)}
+.system-signature.signing-form form {margin:0; padding:0; display:block}
+.system-signature.signing-form .signature-heading {display:flex; align-items:center; justify-content:space-between; gap:20px; padding:18px 26px; color:white; background:#073869}
+.system-signature.signing-form .signature-heading h2 {margin:0; font-weight:600; line-height:1.25; font-family:inherit; font-size:clamp(1.2rem,3vw,1.55rem); color:white}
+.system-signature.signing-form button {cursor:pointer; font:inherit}
+.system-signature.signing-form [data-close] {width:44px; height:44px; padding:0; color:white; background:transparent; border:1px solid #7898b8; border-radius:50%; font-size:1.55rem; line-height:1}
+.system-signature.signing-form .signature-layout {display:grid; grid-template-columns:minmax(0,1.45fr) minmax(280px,1fr)}
+.system-signature.signing-form .agreement-document,.system-signature.signing-form .signature-panel {min-width:0; padding:clamp(16px,2.5vw,28px)}
+.system-signature.signing-form .agreement-document {background:#f3f6f9}
+.system-signature.signing-form h3 {margin:0; font-size:1.08rem; font-weight:650; line-height:1.35; color:#143552}
+.system-signature.signing-form .document-heading {display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px}
+.system-signature.signing-form [data-jump],.system-signature.signing-form [data-clear] {border:0; background:transparent; color:#075398; font-size:.85rem; text-decoration:underline; text-underline-offset:3px; padding:7px 0}
+.system-signature.signing-form iframe {display:block; width:100%; box-sizing:border-box; height:clamp(310px,54dvh,640px); border:1px solid #c9d6e1; border-radius:8px; background:#fff}
+.system-signature.signing-form .signature-panel {display:grid; align-content:start; gap:20px}
+.system-signature.signing-form label,.system-signature.signing-form legend {color:#193b55; font:inherit; font-weight:600}
+.system-signature.signing-form .agreement-consent {display:flex; align-items:flex-start; gap:11px; cursor:pointer; line-height:1.45; font-weight:400}
+.system-signature.signing-form .agreement-consent input {appearance:none; box-sizing:border-box; flex:0 0 20px; width:20px; height:20px; min-height:0; border:1.5px solid #7991a5; padding:0; margin:2px 0 0; background:#fff; border-radius:5px; display:grid; place-content:center}
+.system-signature.signing-form .agreement-consent input:checked {background:#073b73; border-color:#073b73}
+.system-signature.signing-form .agreement-consent input:checked::after {content:""; width:9px; height:5px; border:solid white; border-width:0 0 2px 2px; transform:translateY(-1px) rotate(-45deg)}
+.system-signature.signing-form fieldset {min-width:0; border:0; padding:0; margin:0}
+.system-signature.signing-form legend,.system-signature.signing-form [data-typed] {font-size:.9rem}
+.system-signature.signing-form .signature-methods {display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:4px; margin-top:7px; background:#edf2f7; border-radius:10px}
+.system-signature.signing-form .signature-methods label {position:relative; cursor:pointer}
+.system-signature.signing-form .signature-methods input {position:absolute; width:1px; height:1px; opacity:0}
+.system-signature.signing-form .signature-methods span {display:grid; min-height:40px; place-items:center; border-radius:7px; color:#465c70; font-size:.84rem}
+.system-signature.signing-form .signature-methods input:checked + span {background:white; color:#063b73; box-shadow:0 1px 4px #15355036}
+.system-signature.signing-form :focus-visible,.system-signature.signing-form .signature-methods input:focus-visible + span {outline:3px solid #2584cd; outline-offset:2px}
+.system-signature.signing-form [data-typed] {display:grid; gap:7px}
+.system-signature.signing-form input[name=signature],.system-signature.signing-form canvas {box-sizing:border-box; width:100%; border:1px solid #99aebf; border-radius:8px; background:white}
+.system-signature.signing-form input[name=signature] {padding:12px; font:inherit; font-size:1rem}
+.system-signature.signing-form canvas {display:block; height:auto; touch-action:none}
+.system-signature.signing-form [role=status] {margin:0; color:#922c35; font-size:.9rem}
+.system-signature.signing-form [role=status]:empty,.system-signature.signing-form [hidden] {display:none!important}
+.system-signature.signing-form button[type=submit] {width:100%; white-space:normal; padding:13px 18px; color:white; background:#073b73; border:0; border-radius:9px; font-weight:600; line-height:1.35}
+@media (max-width:740px) {
+  .system-signature.signing-form .signature-layout {grid-template-columns:1fr}
+  .system-signature.signing-form iframe {height:30dvh; min-height:160px}
+  .system-signature.signing-form .signature-heading {padding:10px 16px}
+}

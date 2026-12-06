@@ -145,7 +145,7 @@ export function mountPurchase(root,{sku,offer,email='',contactDefaults={},create
       function mount(label,component){const host=el('div');payment.append(el('h3',label),host);component.mount(host);mounted.push(component);}
       if(offer.ship)mount('Shipping address',checkout.createShippingAddressElement({fields:{phone:'never'}}));
       mount('Billing name and address',checkout.createBillingAddressElement({fields:{phone:'never'}}));
-      mount('Card details',checkout.createPaymentElement({fields:{billingDetails:{name:'never',email:'never',phone:'never',address:'never'}},wallets:{link:'never'}}));
+      mount('Payment method',checkout.createPaymentElement({fields:{billingDetails:{name:'never',email:'never',phone:'never',address:'never'}}}));
       const amount=el('p'),pay=el('button','Pay');pay.type='button';pay.className='btn btn-primary';pay.disabled=true;payment.append(amount,pay);
       function render(s){
         const total=s.total.total;

@@ -1,7 +1,31 @@
 export function signAgreement(preview, customer){
-  const dialog=document.createElement('dialog');dialog.className='system-signature';
+  const dialog=document.createElement('dialog');dialog.className='system-signature signing-form';
   dialog.setAttribute('aria-labelledby','system-sign-title');
-  dialog.innerHTML='<form><header><h2 id="system-sign-title">Review and sign</h2><button type="button" data-close aria-label="Close agreement">Close</button></header><button type="button" data-jump>Skip to signature</button><iframe title="Website Service Agreement" sandbox></iframe><section><label class="agreement-consent"><input type="checkbox" name="ack" value="I have read" required><span>I have read and agree to the Website Service Agreement.</span></label><fieldset><legend>Customer signature</legend><label><input type="radio" name="method" value="typed" checked>Type signature</label><label><input type="radio" name="method" value="drawn">Draw signature</label></fieldset><label data-typed>Type your full name<input name="signature" autocomplete="name"></label><div data-drawn hidden><canvas width="600" height="150" aria-label="Draw your signature"></canvas><button type="button" data-clear>Clear drawing</button></div><p role="status"></p><button class="btn btn-primary" type="submit">Sign agreement and continue to payment</button></section></form>';
+  dialog.innerHTML = `
+    <form>
+      <header class="signature-heading">
+        <h2 id="system-sign-title">Review and sign</h2>
+        <button type="button" data-close aria-label="Close agreement">×</button>
+      </header>
+      <div class="signature-layout">
+        <div class="agreement-document">
+          <div class="document-heading"><h3>Website Service Agreement</h3><button type="button" data-jump>Skip to signature</button></div>
+          <iframe title="Website Service Agreement" sandbox></iframe>
+        </div>
+        <section class="signature-panel">
+          <h3>Your signature</h3>
+          <label class="agreement-consent"><input type="checkbox" name="ack" value="I have read" required><span>I have read and agree to the Website Service Agreement.</span></label>
+          <fieldset><legend>Signature method</legend><div class="signature-methods">
+            <label><input type="radio" name="method" value="typed" checked><span>Type signature</span></label>
+            <label><input type="radio" name="method" value="drawn"><span>Draw signature</span></label>
+          </div></fieldset>
+          <label data-typed>Type your full name<input name="signature" autocomplete="name"></label>
+          <div data-drawn hidden><canvas width="600" height="150" aria-label="Draw your signature"></canvas><button type="button" data-clear>Clear drawing</button></div>
+          <p role="status"></p>
+          <button class="btn btn-primary" type="submit">Sign agreement and continue to payment</button>
+        </section>
+      </div>
+    </form>`;
   const form=dialog.querySelector('form'),ack=form.elements.ack,canvas=form.querySelector('canvas'),ctx=canvas.getContext('2d');
   const strokes=[];let stroke;
   dialog.querySelector('iframe').srcdoc=preview.html;
