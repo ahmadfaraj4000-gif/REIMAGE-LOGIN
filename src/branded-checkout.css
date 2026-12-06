@@ -144,11 +144,9 @@ dialog.system-signature.signing-form {
 
 .reimage-payment .installment-method,
 .checkout-page #payment-panel .installment-method {
-  display:grid; grid-template-columns:minmax(0,1fr); gap:0; border:1px solid #c8d4df;
-  border-radius:12px; padding:0; overflow:visible;
+  display:grid; grid-template-columns:minmax(0,1fr); gap:0; border:0; padding:0;
 }
 .reimage-payment .installment-method legend {float:left; width:100%; padding:0 0 8px; margin:0; background:white}
-.reimage-payment fieldset.installment-method {border:0}
 .reimage-payment .installment-method label {
   display:flex; align-items:flex-start; gap:12px; padding:13px 14px; margin:0;
   border:1px solid #c8d4df; border-radius:10px 10px 0 0;
