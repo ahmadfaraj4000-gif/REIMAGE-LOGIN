@@ -43,16 +43,6 @@
   border-color: #0e417c;
   background: #f0f4f8;
 }
-.reimage-payment .monthly-authorization input[type=checkbox] {
-  appearance: auto;
-  flex: none;
-  width: 18px;
-  height: 18px;
-  min-height: 0;
-  padding: 0;
-  margin: 2px 0 0;
-  accent-color: #033772;
-}
 .reimage-payment .monthly-authorization small {
   display: block;
   margin-top: 4px;
@@ -60,23 +50,6 @@
   font-size: .875rem;
   font-weight: 400;
   line-height: 1.5;
-}
-
-/* Keep plan choices aligned with the checkout progress colors. */
-.reimage-payment .monthly-authorization input[type=checkbox] {
-  appearance: none;
-  box-sizing: border-box;
-  border: 1.5px solid #8399ab;
-  background: white;
-}
-.reimage-payment .monthly-authorization input[type=checkbox] {border-radius: 4px;}
-.reimage-payment .monthly-authorization input[type=checkbox]:checked {
-  background: #033772;
-  border-color: #033772;
-  box-shadow: inset 0 0 0 3px white;
-}
-@media (forced-colors: active) {
-    .reimage-payment .monthly-authorization input[type=checkbox] {appearance: auto;}
 }
 
 .setup-discount {margin:12px 0 18px}
@@ -166,11 +139,38 @@ dialog.system-signature.signing-form {
   dialog.system-signature.signing-form button:focus:not(:focus-visible) {outline:0!important; box-shadow:none!important}
   dialog.system-signature.signing-form button:focus-visible {outline:2px dashed currentColor!important; outline-offset:-4px!important; box-shadow:none!important}
 
-  dialog.system-signature.signing-form .agreement-consent input[type=checkbox] {
-    appearance:none!important; flex:0 0 20px!important; width:20px!important; height:20px!important;
-    min-width:20px!important; min-height:20px!important; padding:0!important; margin:2px 0 0!important;
-    border:1.5px solid #7890a3!important; border-radius:5px!important; background:#fff!important;
-  }
-  dialog.system-signature.signing-form .agreement-consent input[type=checkbox]:checked {background:#073b73!important; border-color:#073b73!important}
   dialog.system-signature.signing-form [data-jump] {padding:8px 10px!important; text-decoration:none!important}
+}
+
+.reimage-payment .installment-method,
+.checkout-page #payment-panel .installment-method {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:0; border:1px solid #c8d4df;
+  border-radius:12px; padding:0; overflow:visible;
+}
+.reimage-payment .installment-method legend {float:left; width:100%; padding:0 0 8px; margin:0; background:white}
+.reimage-payment fieldset.installment-method {border:0}
+.reimage-payment .installment-method label {
+  display:flex; align-items:flex-start; gap:12px; padding:13px 14px; margin:0;
+  border:1px solid #c8d4df; border-radius:10px 10px 0 0;
+}
+.reimage-payment .installment-method label:last-child {border-top:0; border-radius:0 0 10px 10px}
+.reimage-payment .installment-method label:has(:checked),
+.reimage-payment label.monthly-authorization:has(:checked) {border-color:#b5c7d7; background:#f1f6fa}
+.reimage-payment label.monthly-authorization {padding:13px 14px; gap:12px}
+.reimage-payment .installment-method small,.reimage-payment .monthly-authorization small {margin-top:4px; line-height:1.45; color:#486073}
+@layer reimage-typography {
+  :is(.reimage-payment input[type=checkbox], .reimage-payment .installment-method input[type=radio], dialog.system-signature .agreement-consent input[type=checkbox]) {
+    appearance:none!important; position:static!important; opacity:1!important; pointer-events:auto!important;
+    display:inline-grid!important; place-content:center; vertical-align:middle; cursor:pointer;
+    box-sizing:border-box; flex:0 0 20px!important; width:20px!important; height:20px!important;
+    min-width:20px!important; min-height:20px!important; padding:0!important; margin:2px 0 0!important;
+    border:1.5px solid #7890a3!important; border-radius:5px!important; background:#fff!important; box-shadow:none!important;
+  }
+  :is(.reimage-payment input[type=checkbox], .reimage-payment .installment-method input[type=radio], dialog.system-signature .agreement-consent input[type=checkbox]):checked {
+    background:#073b73!important; border-color:#073b73!important;
+  }
+  :is(.reimage-payment input[type=checkbox], .reimage-payment .installment-method input[type=radio], dialog.system-signature .agreement-consent input[type=checkbox]):checked::after {
+    content:""; width:9px; height:5px; box-sizing:content-box; border:solid white;
+    border-width:0 0 2px 2px; transform:translateY(-1px) rotate(-45deg);
+  }
 }

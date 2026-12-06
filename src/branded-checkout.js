@@ -80,8 +80,10 @@ export function mountPurchase(root,{sku,offer,email='',contactDefaults={},create
       ['staff','Use my saved card','I authorize Reimage Business Solutions to charge my deposit card for each setup installment when it is due under my selected payment plan.']
     ]);
     const installmentMethod=auth.lastElementChild;
+    installmentMethod.classList.add('installment-method');
+    installmentMethod.querySelector('input[value=staff]').checked=true;
     const monthlyLabel=el('label');
-    monthlyConsent=el('input');monthlyConsent.type='checkbox';monthlyConsent.required=true;
+    monthlyConsent=el('input');monthlyConsent.type='checkbox';monthlyConsent.required=true;monthlyConsent.checked=true;
     monthlyLabel.className='monthly-authorization';
     const monthlyCopy=el('span');
     monthlyCopy.append(
@@ -92,7 +94,7 @@ export function mountPurchase(root,{sku,offer,email='',contactDefaults={},create
     auth.append(monthlyLabel);
     function termsForPlan(){
       const full=planChoice()==='full';
-      installmentMethod.hidden=full;installmentMethod.disabled=full;monthlyConsent.checked=false;
+      installmentMethod.hidden=full;installmentMethod.disabled=full;
       monthlyCopy.querySelector('small').textContent='I authorize Reimage Business Solutions to save my card and charge '+money(offer.monthly)+' plus applicable tax every month, starting '+(full?'30 days after my domain goes live.':'one calendar month after my final setup payment clears.');
     }
     planGroup.onchange=termsForPlan;termsForPlan();
