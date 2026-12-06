@@ -1,11 +1,12 @@
 import React,{useEffect,useRef} from 'react';
+import {stripeClient,appearance} from './branded-checkout';
 import {supabase} from './supabaseClient';
 import {element,field,tracker,updateProject,billing,money} from './project-tracker';
 
 export default function SystemProject({orderId}){
  const host=useRef(null);
  useEffect(()=>{
-   let active=true,last='',running=false;
+   let active=true,last='',running=false,cardElement;
    async function refresh(){
      if(running || !active)return;
      running=true;
@@ -16,10 +17,10 @@ export default function SystemProject({orderId}){
        const p=result.data;
        if(p.step===5 && p.invoice_id){
          const sync=await billing(supabase,p,'sync').catch(()=>null);
-         if(sync?.paid){last='';return;}
+         if(sync?.paid){const {data:updated}=await supabase.from('system_projects').select('step,paid_at').eq('id',p.id).single();if(updated)Object.assign(p,updated);}
        }
        if(!active)return;
-       const snapshot=JSON.stringify(p);if(snapshot===last)return;last=snapshot;
+       const snapshot=JSON.stringify({...p,invoice_id:undefined});if(snapshot===last)return;last=snapshot;
        const {card,next,button,status}=tracker(p,p.system_updates);
        async function advance(action,message=''){await updateProject(supabase,p,action,{message});await refresh();}
        if(p.step===4){
@@ -36,14 +37,27 @@ export default function SystemProject({orderId}){
            const result=await billing(supabase,p,'pay',quote.total);
            if(result.paid)await refresh();else status.textContent=result.message || 'Awaiting payment confirmation.';
          });
-         if(quote.hosted){const link=element('a','Use another card or verify payment with Stripe');link.href=quote.hosted;controls.append(link);}
+         if(quote.clientSecret)button(controls,'Use another card or verify payment',async()=>{
+           if(controls.querySelector('.balance-card-fields'))return;
+           const stripe=await stripeClient(quote.publishableKey);
+           const elements=stripe.elements({clientSecret:quote.clientSecret,appearance});
+           cardElement?.destroy();
+           const slot=element('div',null,'balance-card-fields');controls.append(slot);
+           cardElement=elements.create('payment',{fields:{billingDetails:'never'},wallets:{link:'never'}});cardElement.mount(slot);
+           button(controls,'Confirm payment · '+money(quote.total),async()=>{
+             const result=await stripe.confirmPayment({elements,redirect:'if_required',confirmParams:{
+               return_url:location.origin+'/?order='+encodeURIComponent(orderId),payment_method_data:{billing_details:quote.billingDetails}}});
+             if(result.error)throw new Error(result.error.message);
+             status.textContent='Confirming payment…';await refresh();
+           });
+         });
          next.append(controls);
        });
-       host.current.replaceChildren(card);
+       cardElement?.destroy();cardElement=null;host.current.replaceChildren(card);
      }finally{running=false;}
    }
    refresh();const timer=setInterval(refresh,15000);window.addEventListener('focus',refresh);
-   return ()=>{active=false;clearInterval(timer);window.removeEventListener('focus',refresh);};
+   return ()=>{active=false;cardElement?.destroy();clearInterval(timer);window.removeEventListener('focus',refresh);};
  },[orderId]);
  return <div ref={host}>Loading project tracker…</div>;
 }

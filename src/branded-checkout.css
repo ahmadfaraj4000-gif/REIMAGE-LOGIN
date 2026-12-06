@@ -1,0 +1,9 @@
+.reimage-payment{color:#142e44;background:#fff;margin:14px 0;padding:clamp(12px,3vw,24px);border:1px solid #d5e1e3;border-radius:14px;font:inherit}
+.reimage-payment[hidden]{display:none!important}
+.reimage-payment :is(h2,h3,legend){color:#142e44;text-align:left;text-transform:none}
+.reimage-payment h3{margin:18px 0 8px;font-size:1rem}
+.reimage-payment label{display:block;margin:12px 0;font-weight:600}
+.reimage-payment :is(input:not([type=checkbox]),select){display:block;box-sizing:border-box;width:100%;margin-top:5px;padding:10px;border:1px solid #aabac5;border-radius:8px;color:#142e44;background:white;font:inherit}
+.reimage-payment fieldset{border:0;margin:18px 0;padding:0;min-width:0}
+.reimage-payment button{margin-top:14px;min-height:44px}
+.reimage-payment p{line-height:1.5}
