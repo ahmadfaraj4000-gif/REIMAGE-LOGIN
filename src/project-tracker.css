@@ -16,3 +16,11 @@
 
 .system-tracker .project-milestones {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,100px),1fr));row-gap:14px}
 @media(max-width:650px){.system-tracker .project-milestones{display:flex}}
+.system-tracker .demo-feedback{display:grid;gap:12px;margin-top:24px}
+.system-tracker .demo-feedback details{margin:0}
+.demo-feedback details[open]{padding-bottom:14px}
+.demo-feedback details>label{display:grid;gap:8px;margin:16px 0 12px}
+.demo-feedback textarea{width:100%;min-height:90px;resize:vertical}
+.demo-feedback details>small,.demo-feedback details>a{display:block;margin:12px 0 4px}
+.demo-feedback details>p{white-space:pre-wrap}
+.demo-feedback button{margin:4px 10px 0 0}

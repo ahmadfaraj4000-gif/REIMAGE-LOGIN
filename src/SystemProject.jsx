@@ -12,7 +12,7 @@ export default function SystemProject({orderId,businessName,customerName}){
      if(running || !active)return;
      running=true;
      try{
-       const result=await supabase.from('system_projects').select('*,system_updates(*)').eq('order_id',orderId).single();
+       const result=await supabase.from('system_projects').select('*,system_updates(*),system_demo_notes(*)').eq('order_id',orderId).single();
        if(!active)return;
        if(result.error){if(!last)host.current.textContent='Loading your project tracker. Please refresh if it does not appear.';return;}
        const p=result.data;
@@ -30,8 +30,7 @@ export default function SystemProject({orderId,businessName,customerName}){
        async function advance(action,message=''){await updateProject(supabase,p,action,{message});await refresh();}
        if(p.step===4){
          button(next,reviewLabel(p)==='Final approval'?'Approve finished website':'Approve '+reviewLabel(p).toLowerCase(),()=>advance('approve'));
-         const remarks=field(next,'Requested changes','textarea');remarks.maxLength=2000;
-         button(next,'Request changes',()=>{if(!remarks.value.trim())throw new Error('Describe the change you need.');return advance('revise',remarks.value.trim());});
+
        }
        if(p.step===5)button(next,isMidpoint(p)?'Pay second installment · 30%':'Pay final installment · '+(p.setup_plan==='40-60'?'60%':'30%'),async()=>{
          const quote=await billing(supabase,p,'quote');if(quote.paid)return refresh();
@@ -58,6 +57,32 @@ export default function SystemProject({orderId,businessName,customerName}){
          });
          next.append(controls);
        });
+       const demos=(p.system_updates||[]).filter(u=>['review','demo_payment'].includes(u.mail_kind)||/ ready for customer review[.] https:\/\//.test(u.body)).sort((a,b)=>b.created_at.localeCompare(a.created_at));
+       if(demos.length){
+         const section=element('section',null,'demo-feedback');section.append(element('h3','Demo notes'));
+         for(const [i,demo] of demos.entries()){
+           const panel=element('details');panel.open=i===0;
+           const title=demo.body.split(' ready for customer review')[0];
+           panel.append(element('summary',title+' · '+new Date(demo.created_at).toLocaleDateString()));
+           const link=demo.body.match(/https:\/\/[^\s]+/)?.[0];
+           if(link){const open=element('a','Open demo');open.href=link;open.target='_blank';open.rel='noopener noreferrer';panel.append(open);}
+           for(const n of (p.system_demo_notes||[]).filter(n=>n.demo_id===demo.id).sort((a,b)=>a.created_at.localeCompare(b.created_at))){
+             panel.append(element('small',new Date(n.created_at).toLocaleString()),element('p',n.body));
+           }
+           const remarks=field(panel,'Notes for '+title,'textarea');remarks.maxLength=2000;
+           const draftKey='demo-note:'+demo.id;remarks.value=sessionStorage.getItem(draftKey)||'';
+           remarks.oninput=()=>sessionStorage.setItem(draftKey,remarks.value);
+           const save=async(request_changes)=>{
+             if(!remarks.value.trim())throw new Error('Enter a note for this demo.');
+             const {error}=await supabase.rpc('system_leave_demo_note',{project:p.id,demo_event:demo.id,note:remarks.value.trim(),request_id:crypto.randomUUID(),request_changes});
+             if(error)throw error;sessionStorage.removeItem(draftKey);await refresh();
+           };
+           button(panel,'Send note',()=>save(false));
+           if(i===0 && p.step===4)button(panel,'Request changes',()=>save(true));
+           section.append(panel);
+         }
+         card.append(section);
+       }
        cardElement?.destroy();cardElement=null;host.current.replaceChildren(card);
      }finally{running=false;}
    }
