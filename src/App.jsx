@@ -201,7 +201,8 @@ function PurchaseProgress({userId,billing=false}){
       const rows=[];
       const selectedOrder=new URLSearchParams(location.search).get('order');
       for(let offset=0;current;offset+=500){
-        let query=supabase.from('store_orders').select('id,title,business_name,buyer_name,offer,created_at,amount_paid,contract_ends_at,stage,stages,note,subscription_status,updated_at,store_history(stage,note,changed_at)').eq('customer_id',userId);
+        let query=supabase.from('store_orders').select('id,title,project_deleted_at,business_name,buyer_name,offer,created_at,amount_paid,contract_ends_at,stage,stages,note,subscription_status,updated_at,store_history(stage,note,changed_at)').eq('customer_id',userId);
+        if(!billing)query=query.is('project_deleted_at',null);
         if(selectedOrder)query=query.eq('id',selectedOrder);
         const {data,error}=await query.order('created_at',{ascending:false}).order('id').range(offset,offset+499);
         if(!current)return;
@@ -216,7 +217,7 @@ function PurchaseProgress({userId,billing=false}){
     refresh();
     const timer=setInterval(refresh,15000);window.addEventListener('focus',refresh);
     return ()=>{current=false;clearInterval(timer);window.removeEventListener('focus',refresh);};
-  },[userId]);
+  },[userId,billing]);
   const orderId = new URLSearchParams(location.search).get('order');
   const visible = orderId ? orders.filter(order => order.id === orderId) : orders;
   const date = value=>new Intl.DateTimeFormat('en-US',{dateStyle:'long',timeZone:'America/New_York'}).format(new Date(value));
@@ -224,7 +225,7 @@ function PurchaseProgress({userId,billing=false}){
   
   if(billing)return <section className="client-billing"><h1>Billing &amp; documents</h1><div className="workspace-card billing-account"><div><h2>Billing account</h2><p>Manage your payment method and subscriptions through Stripe.</p></div><a className="workspace-action" href="https://billing.stripe.com/p/login/bJe9AV8UWe3G3cT9Of5Ne00">Open billing account</a></div>
     {status && <p className="workspace-card" role="status">{status}</p>}
-    {visible.map(o=><article key={o.id} className="workspace-card billing-purchase"><h2>{o.business_name || o.title}</h2><p>{o.business_name && o.title+' · '}{money(o.amount_paid)} paid at checkout · {date(o.created_at)}</p>{o.stages?.[0]==='System project tracker' && <SystemDocuments orderId={o.id}/>}<a href={'/?order='+encodeURIComponent(o.id)}>View purchase and payments</a></article>)}</section>;
+    {visible.map(o=><article key={o.id} className="workspace-card billing-purchase"><h2>{o.business_name || o.title}</h2><p>{o.business_name && o.title+' · '}{money(o.amount_paid)} paid at checkout · {date(o.created_at)}</p>{o.stages?.[0]==='System project tracker' && <SystemDocuments orderId={o.id}/>}{!o.project_deleted_at && <a href={'/?order='+encodeURIComponent(o.id)}>View purchase and payments</a>}</article>)}</section>;
   return <section className="requests-card pad purchase-log">{orderId && <a href="/">← All purchases</a>}<h1>{orderId && visible.length ? visible[0].title : 'My projects'}</h1>
     {orderId && !visible.length && !status && <p>This purchase is unavailable for this account.</p>}
     {status && <div className="workspace-empty" role="status"><p>{status}</p>{status==='No projects or purchases yet.' && <a className="workspace-action" href="/?view=start">Start a project</a>}</div>}
