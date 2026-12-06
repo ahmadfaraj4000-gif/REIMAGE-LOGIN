@@ -14,7 +14,7 @@ export function currentSection(){
   if(query.has('order'))return 'projects';
   return sections.find(([key])=>key===query.get('view'))?.[0] || 'projects';
 }
-export default function ClientWorkspace({section,email,onSignOut,children}){
+export default function ClientWorkspace({section,email,firstName,onSignOut,children}){
   const [compact,setCompact]=useState(()=>localStorage.getItem('client-nav')==='compact');
   const drawer=useRef(null);
   useEffect(()=>{
@@ -39,7 +39,7 @@ export default function ClientWorkspace({section,email,onSignOut,children}){
   return <div className={'client-workspace'+(compact?' compact':'')}>
     <aside className="workspace-rail">{navigation(false)}</aside>
     <dialog className="workspace-drawer" ref={drawer} onClick={e=>{if(e.target===drawer.current && e.clientX>drawer.current.getBoundingClientRect().right)drawer.current.close();}}><div className="workspace-rail">{navigation(true)}</div></dialog>
-    <div className="workspace-page"><header className="workspace-header"><button className="mobile-open" onClick={()=>drawer.current.showModal()} aria-label="Open navigation"><Menu/></button><strong>Client Portal</strong><span>{email}</span></header>
+    <div className="workspace-page"><header className="workspace-header"><button className="mobile-open" onClick={()=>drawer.current.showModal()} aria-label="Open navigation"><Menu/></button><strong>{firstName?'Hello, '+firstName:'Client Portal'}</strong><span>{email}</span></header>
     <main className="workspace-content">{children}</main></div>
   </div>;
 }

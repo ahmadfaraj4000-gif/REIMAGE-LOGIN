@@ -55,3 +55,51 @@
  article.system-tracker>.project-milestones{order:1}
  article.system-tracker>.next-action~*{order:2}
 }
+
+/* Order review, secured checkout, and account documents. */
+.workspace-content .offer-review {display:grid;gap:24px}
+.offer-review header {display:grid;justify-items:start;gap:8px}
+.offer-review .catalog-back {margin:0}
+.offer-columns {display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,4vw,60px);border-top:1px solid #dbe3eb;padding-top:24px}
+.offer-prices,.offer-next {display:grid;align-content:start;gap:16px;min-width:0}
+.offer-prices dl {margin:0;display:grid;gap:12px}
+.offer-prices dl div {display:flex;justify-content:space-between;align-items:baseline;gap:16px}
+.offer-prices dd {font-weight:650;font-variant-numeric:tabular-nums;text-align:right}
+.offer-next {border-left:1px solid #dbe3eb;padding-left:clamp(20px,3vw,40px)}
+.offer-next p,.billing-account p {line-height:1.55;color:#466073}
+.offer-next .btn {justify-self:start;margin-top:8px}
+.offer-review .setup-discount {margin:6px 0 0;padding-top:16px;border-top:1px solid #dbe3eb}
+.client-checkout:empty {display:none}
+.client-checkout .reimage-payment {padding:clamp(18px,3vw,32px);margin-top:20px}
+.client-checkout .purchase-steps {margin:16px 0 24px}
+.client-checkout .reimage-payment>label {display:grid;gap:6px;margin:16px 0}
+.client-checkout .reimage-payment>label>input {margin:0}
+.client-checkout .reimage-payment>button.btn {margin-top:24px}
+.client-billing {display:grid;gap:16px}
+.client-billing h1,.workspace-content .client-billing>.workspace-card {margin:0}
+.billing-account {display:flex;justify-content:space-between;align-items:center;gap:24px}
+.billing-account h2 {margin:0 0 8px}
+.billing-account .workspace-action {flex:none;min-height:44px;align-items:center}
+.billing-purchase {display:grid;justify-items:start;gap:12px}.billing-purchase .system-file-list {width:100%;margin:4px 0}
+
+.inbox-heading {display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px}
+.workspace-content .inbox-heading h1 {margin:0}
+.message-composer {display:grid;gap:24px}
+.composer-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.message-composer .composer-field {display:grid;gap:8px;margin:0;font-weight:500;font-family:inherit;font-size:15px;line-height:1.4;text-transform:none;letter-spacing:normal;color:#223c51}
+.message-composer .composer-control {display:block;box-sizing:border-box;width:100%;height:48px;margin:0;padding:11px 14px!important;font:inherit!important;font-size:16px!important;text-align:left;color:#132f45!important;background:#fff!important;border:1px solid #acbccb!important;border-radius:10px!important}
+.message-composer .topic-trigger {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.topic-trigger svg {flex:none}
+.message-composer textarea.composer-control {height:148px;resize:vertical}
+.message-composer .action-row {display:flex;gap:12px;flex-wrap:wrap;margin:0;padding-top:18px;border-top:1px solid #dce4eb}
+.topic-options {z-index:100;background:white;color:#18354d;border:1px solid #b7c7d5;border-radius:11px;box-shadow:0 8px 28px #152d451c;width:var(--radix-select-trigger-width);max-height:min(320px,var(--radix-select-content-available-height));overflow:auto;padding:4px}
+.topic-option {display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:40px;padding:8px 12px;border-radius:7px;cursor:pointer;font:inherit}
+.topic-option[data-highlighted]{outline:none;background:#edf3f8}.topic-option[data-state=checked]{color:#073f78;font-weight:600}
+.client-inbox .dashboard-grid:has(.detail-card[hidden]){grid-template-columns:1fr}
+@media(max-width:680px){
+ .offer-columns,.composer-grid {grid-template-columns:minmax(0,1fr);gap:20px}
+ .offer-next {border:0;border-top:1px solid #dbe3eb;padding:20px 0 0}
+ .offer-next .btn,.billing-account .workspace-action {width:100%;justify-content:center}
+ .billing-account {display:grid;gap:20px}.topic-option{min-height:44px}
+}
+.offer-review .purchase-steps {margin:0}.workspace-content .billing-purchase>a{font-weight:550;color:#07548c;text-underline-offset:3px}.message-composer .composer-field{color:#314b60!important}

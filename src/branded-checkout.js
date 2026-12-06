@@ -19,8 +19,8 @@ function input(parent,label,type,value=''){
   const l=el('label',label),i=el('input');i.type=type;i.value=value;i.required=true;l.append(i);parent.append(l);return i;
 }
 // Card fields live in processor-hosted frames. The merchant page receives payment status.
-export function showSteps(list, index, listing=false){
-  const labels=listing?['Order','Business','Details','Payment']:['Order','Details','Payment'];
+export function showSteps(list, index, listing=false,split=false){
+  const labels=listing?['Order','Business','Details','Payment']:split?['Order','Plan','Details','Payment']:['Order','Details','Payment'];
   list.replaceChildren(...labels.map((label,i)=>{
     const step=el('li',label);
     if(i===index)step.setAttribute('aria-current','step');
@@ -28,13 +28,13 @@ export function showSteps(list, index, listing=false){
     return step;
   }));
 }
-export function mountPurchase(root,{sku,offer,email='',createSession,complete,steps,back}){
+export function mountPurchase(root,{sku,offer,email='',contactDefaults={},createSession,complete,steps,back}){
   const listing=sku.startsWith('discover');
   const progress=steps || el('ol');
   progress.className='purchase-steps';
   progress.setAttribute('aria-label','Checkout progress');
-  showSteps(progress,listing?2:1,listing);
   const split=['foundation','business-hub','operations'].includes(sku);
+  showSteps(progress,listing?2:1,listing,split);
   const form=el('form');form.className='reimage-payment';
   if(back){
     const previous=el('button',listing?'← Business details':'← Order summary');previous.type='button';previous.className='purchase-back';previous.onclick=back;form.append(previous);
@@ -42,10 +42,10 @@ export function mountPurchase(root,{sku,offer,email='',createSession,complete,st
   form.append(el('h2','Contact details'));
   let businessName, customerName;
   if(split){
-    businessName=input(form,'Business name','text');businessName.autocomplete='organization';businessName.maxLength=160;
-    customerName=input(form,'Customer full name','text');customerName.autocomplete='name';customerName.maxLength=120;
+    businessName=input(form,'Business name','text',contactDefaults.business);businessName.autocomplete='organization';businessName.maxLength=160;
+    customerName=input(form,'Customer full name','text',contactDefaults.name);customerName.autocomplete='name';customerName.maxLength=120;
   }
-  const phone=input(form,'Phone number','tel');phone.autocomplete='tel';phone.maxLength=30;
+  const phone=input(form,'Phone number','tel',contactDefaults.phone);phone.autocomplete='tel';phone.maxLength=30;
   const emailField=input(form,'Email','email',email);emailField.autocomplete='email';emailField.readOnly=Boolean(email);
   const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/100);
   const terms=el('a','Terms & billing');terms.href='https://reimagebs.com/terms.html';terms.target='_blank';terms.rel='noopener';
@@ -112,8 +112,8 @@ export function mountPurchase(root,{sku,offer,email='',createSession,complete,st
     const next=el('button','Continue to contact details');next.type='button';next.className='btn btn-primary';planPanel.append(next);
     const edit=el('button','← Payment plan');edit.type='button';edit.className='purchase-back';form.prepend(edit);
     form.before(planPanel);form.hidden=true;
-    next.onclick=()=>{planPanel.hidden=true;form.hidden=false;businessName.focus();};
-    edit.onclick=()=>{form.hidden=true;planPanel.hidden=false;planGroup.querySelector(':checked').focus();};
+    next.onclick=()=>{showSteps(progress,2,false,true);planPanel.hidden=true;form.hidden=false;businessName.focus();};
+    edit.onclick=()=>{showSteps(progress,1,false,true);form.hidden=true;planPanel.hidden=false;planGroup.querySelector(':checked').focus();};
   }
   let session,checkout,actions,busy=false;const mounted=[];
   const payment=el('section');payment.className='reimage-payment';payment.hidden=true;root.append(payment);
@@ -137,7 +137,7 @@ export function mountPurchase(root,{sku,offer,email='',createSession,complete,st
       if(!root.isConnected)return;
       actions=ready.actions;
       payment.replaceChildren();form.hidden=true;payment.hidden=false;
-      showSteps(progress,listing?3:2,listing);payment.append(el('h2','Payment'));progress.scrollIntoView({block:'start'});
+      showSteps(progress,(listing||split)?3:2,listing,split);payment.append(el('h2','Payment'));progress.scrollIntoView({block:'start'});
       if(split){
         const plan=planChoice()==='40-30-30'?'40% today · 30% after the midpoint demo · 30% at completion':'40% today · 60% at completion';
         payment.append(el('p',planChoice()==='full'?'Setup paid in full today. Monthly maintenance starts 30 days after your domain goes live.':plan+'. Monthly billing starts one calendar month after your final setup payment clears.'));
@@ -165,7 +165,7 @@ export function mountPurchase(root,{sku,offer,email='',createSession,complete,st
       busy=false;render(actions.getSession());feedback.textContent='';
     }catch(err){
       for(const item of mounted.splice(0))item.destroy();
-      showSteps(progress,listing?2:1,listing);form.hidden=false;payment.hidden=true;feedback.textContent=err.message || 'Unable to load payment.';
+      showSteps(progress,(listing||split)?2:1,listing,split);form.hidden=false;payment.hidden=true;feedback.textContent=err.message || 'Unable to load payment.';
     }finally{busy=false;start.disabled=false;}
   };
   return ()=>{for(const item of mounted)item.destroy();root.replaceChildren();};

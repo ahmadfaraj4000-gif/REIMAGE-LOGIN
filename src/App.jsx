@@ -1,3 +1,5 @@
+import TopicSelect from './TopicSelect';
+import {useCustomerContact} from './useCustomerContact';
 import ClientWorkspace,{currentSection} from './ClientWorkspace';
 import SystemDocuments from './SystemDocuments';
 import {mountDiscount,mountPurchase} from './branded-checkout.js';
@@ -54,7 +56,7 @@ function App(){
   if(new URLSearchParams(location.hash.slice(1)).has('store_token')) return <Auth/>;
   const agreement = new URLSearchParams(window.location.search).get('agreement');
   if (agreement && session) return <ProjectAgreement key={session.user.id + agreement} id={agreement}/>;
-  return session ? <Portal session={session} /> : <Auth />;
+  return session ? <Portal key={session.user.id} session={session} /> : <Auth />;
 }
 
 function ShellNotice({ title, text }){
@@ -116,7 +118,7 @@ function Auth(){
   </form></main>;
 }
 
-function NewPurchase({email}){
+function NewPurchase({email,profile}){
   const [offers,setOffers]=useState(null),[selected,setSelected]=useState(''),[notice,setNotice]=useState('');
   const [attempt,setAttempt]=useState(0);
   useEffect(()=>{
@@ -142,7 +144,7 @@ function NewPurchase({email}){
   },[selected,offer,buying]);
   useEffect(()=>{
     if(!buying || !panel.current)return;
-    return mountPurchase(panel.current,{sku:selected,offer:discount?{...offer,once:discount.setupCents}:offer,email,back:()=>setBuying(false),
+    return mountPurchase(panel.current,{sku:selected,offer:discount?{...offer,once:discount.setupCents}:offer,email,contactDefaults:checkoutContact.current,back:()=>setBuying(false),
       async createSession(contact){
         const {data,error}=await supabase.functions.invoke('storefront/checkout',{body:{offer:selected,systemTerms:'split-v4',portalPurchase:true,...(discount?{promoCode:discount.code,quotedSetupCents:discount.setupCents}:{}),...contact}});
         if(error || !(contact.agreementPreview?data?.digest:data?.clientSecret))throw new Error('Unable to start checkout. Please check your contact details and try again.');
@@ -150,7 +152,9 @@ function NewPurchase({email}){
       },
       complete:()=>location.assign('/?checkout=complete')});
   },[buying,selected,offers,email,discount]);
+  const checkoutContact=useRef(null);
   function buy(){
+    checkoutContact.current=profile;
     if(selected.startsWith('discover')){location.assign('https://reimagebs.com/checkout.html?offer='+encodeURIComponent(selected));return;}
     setBuying(true);
   }
@@ -162,15 +166,21 @@ function NewPurchase({email}){
       const o=offers[k];return <button type="button" className="catalog-card" key={k} onClick={()=>{setSelected(k);setDiscount(null);setPending(false);}}><strong>{o.title}</strong><small>{[o.once && money(o.once)+' setup',o.monthly && money(o.monthly)+'/month',o.weekly && money(o.weekly)+'/week'].filter(Boolean).join(' · ')}</small></button>;
     })}</div></section>)}
     {!selected && offers && <a href="/?view=messages&compose=1">Ask about a custom project</a>}
-    {offer && !buying && <><button className="catalog-back" onClick={()=>setSelected('')}>← All projects and services</button><h2>{offer.title}</h2></>}
-    {offer && !buying && <>{split && <div className="setup-discount" ref={discountRoot}/>}
-      {discount && <p>Setup before tax {money(offer.once)} · Discount {money(offer.once-setup)} · Discounted setup {money(setup)}</p>}
-      <p>{split?money(setup)+' setup · Pay in full or choose a 40% deposit · '+money(offer.monthly)+'/month':
-      [offer.once && money(offer.once)+' one time',offer.monthly && money(offer.monthly)+'/month',offer.weekly && money(offer.weekly)+'/week for six months'].filter(Boolean).join(' · ')}. Applicable tax is shown before payment.</p>
-      {discount && <p>Two-payment option · {money(Math.round(setup*.3))} at midpoint and {money(setup-Math.round(setup*.4)-Math.round(setup*.3))} at completion.</p>}
-      <p>Use {email} for this purchase. Checkout collects your name, phone and payment authorization.</p>
-      <button className="btn btn-primary" hidden={buying} disabled={pending} onClick={buy}>{selected.startsWith('discover')?'Continue to listing details':'Continue to details'}</button></>}
-    <div ref={panel}/>{notice && <p role="status">{notice} <button className="btn btn-light" onClick={()=>{setNotice('');setAttempt(n=>n+1);}}>Retry</button></p>}</section>;
+    {offer && !buying && <article className="workspace-card offer-review">
+      <ol aria-label="Checkout progress" className="purchase-steps">{(split?['Order','Plan','Details','Payment']:['Order','Details','Payment']).map((label,i)=><li key={label} aria-current={i===0?'step':undefined}>{label}</li>)}</ol>
+      <header><button className="catalog-back" onClick={()=>setSelected('')}>← All projects and services</button><h2>{offer.title}</h2></header>
+      <div className="offer-columns"><div className="offer-prices"><h3>Order summary</h3><dl>
+        {offer.once>0 && <div><dt>{split?'Project setup':'One-time purchase'}</dt><dd>{money(offer.once)}</dd></div>}
+        {discount && <><div><dt>Discount</dt><dd>−{money(offer.once-setup)}</dd></div><div><dt>Setup after discount</dt><dd>{money(setup)}</dd></div></>}
+        {offer.monthly>0 && <div><dt>Monthly service</dt><dd>{money(offer.monthly)}/month</dd></div>}
+        {offer.weekly>0 && <div><dt>Weekly service</dt><dd>{money(offer.weekly)}/week</dd></div>}
+      </dl>{split && <div className="setup-discount" ref={discountRoot}/>}</div>
+      <div className="offer-next"><h3>{split?'Payment options':'Checkout details'}</h3>
+        <p>{split?'Pay in full or start with a 40% deposit of '+money(Math.round(setup*.4))+'. Choose your payment schedule in the next step.':'Review your contact details and payment authorization before paying.'}</p>
+        <p className="checkout-tax">Applicable tax is shown before payment.</p>
+        <button className="btn btn-primary" disabled={pending} onClick={buy}>{selected.startsWith('discover')?'Continue to listing details':split?'Choose payment plan':'Continue to details'}</button>
+      </div></div></article>}
+    <div className="client-checkout" ref={panel}/>{notice && <p role="status">{notice} <button className="btn btn-light" onClick={()=>{setNotice('');setAttempt(n=>n+1);}}>Retry</button></p>}</section>;
 }
 
 function PurchaseProgress({userId,billing=false}){
@@ -202,11 +212,11 @@ function PurchaseProgress({userId,billing=false}){
   const visible = orderId ? orders.filter(order => order.id === orderId) : orders;
   const date = value=>new Intl.DateTimeFormat('en-US',{dateStyle:'long',timeZone:'America/New_York'}).format(new Date(value));
   const money = cents=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(cents/100);
-  const project=visible.find(o=>o.business_name && o.stages?.[0]==='System project tracker');
-  if(billing)return <section><h1>Billing &amp; documents</h1><div className="workspace-card"><h2>Billing account</h2><p>Manage your payment method and subscriptions through Stripe.</p><a href="https://billing.stripe.com/p/login/bJe9AV8UWe3G3cT9Of5Ne00">Open billing account</a></div>
+  
+  if(billing)return <section className="client-billing"><h1>Billing &amp; documents</h1><div className="workspace-card billing-account"><div><h2>Billing account</h2><p>Manage your payment method and subscriptions through Stripe.</p></div><a className="workspace-action" href="https://billing.stripe.com/p/login/bJe9AV8UWe3G3cT9Of5Ne00">Open billing account</a></div>
     {status && <p className="workspace-card" role="status">{status}</p>}
-    {visible.map(o=><article key={o.id} className="workspace-card"><h2>{o.business_name || o.title}</h2><p>{o.business_name && o.title+' · '}{money(o.amount_paid)} paid at checkout · {date(o.created_at)}</p>{o.stages?.[0]==='System project tracker' && <SystemDocuments orderId={o.id}/>}<a href={'/?order='+encodeURIComponent(o.id)}>View purchase and payments</a></article>)}</section>;
-  return <section className="requests-card pad purchase-log">{orderId && <a href="/">← All purchases</a>}<h1>{project ? 'Welcome, '+project.business_name : orderId && visible.length ? visible[0].title : 'My projects'}</h1>{project && <p>{project.buyer_name}</p>}
+    {visible.map(o=><article key={o.id} className="workspace-card billing-purchase"><h2>{o.business_name || o.title}</h2><p>{o.business_name && o.title+' · '}{money(o.amount_paid)} paid at checkout · {date(o.created_at)}</p>{o.stages?.[0]==='System project tracker' && <SystemDocuments orderId={o.id}/>}<a href={'/?order='+encodeURIComponent(o.id)}>View purchase and payments</a></article>)}</section>;
+  return <section className="requests-card pad purchase-log">{orderId && <a href="/">← All purchases</a>}<h1>{orderId && visible.length ? visible[0].title : 'My projects'}</h1>
     {orderId && !visible.length && !status && <p>This purchase is unavailable for this account.</p>}
     {status && <div className="workspace-empty" role="status"><p>{status}</p>{status==='No projects or purchases yet.' && <a className="workspace-action" href="/?view=start">Start a project</a>}</div>}
     {visible.map(o=>{
@@ -229,6 +239,8 @@ function PurchaseProgress({userId,billing=false}){
 
 function Portal({ session }){
   const section=currentSection();
+  const profile=useCustomerContact(session.user);
+  const [composing,setComposing]=useState(()=>new URLSearchParams(location.search).has('compose'));
   const [requests, setRequests] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -281,13 +293,15 @@ function Portal({ session }){
   }
 
   return (
-    <ClientWorkspace section={section} email={session.user.email} onSignOut={signOut}>
-      {section==='start' && <NewPurchase email={session.user.email}/>}
+    <ClientWorkspace firstName={profile.first} section={section} email={session.user.email} onSignOut={signOut}>
+      {section==='start' && <NewPurchase profile={profile} email={session.user.email}/>}
       {(section==='projects' || section==='billing') && <PurchaseProgress userId={session.user.id} billing={section==='billing'}/>}
-      {section==='messages' && <><h1>Messages</h1><div className="workspace-card"><RequestForm session={session} onCreated={async id=>{setSelectedId(id);await load();}}/></div>
+      {section==='messages' && <section className="client-inbox"><header className="inbox-heading"><h1>Messages</h1>
+        {!composing && <button className="btn btn-primary" onClick={()=>setComposing(true)}>New message</button>}</header>
+        {composing && <RequestForm session={session} profile={profile} onCancel={()=>setComposing(false)} onCreated={async id=>{setComposing(false);setSelectedId(id);await load();}}/>}
         {notice && <div className="notice show error">{notice}</div>}
 
-        <section className="dashboard-grid">
+        {!composing && <section className="dashboard-grid">
           <div className="requests-card">
             <div className="card-head">
               <h2>Conversations</h2>
@@ -313,7 +327,7 @@ function Portal({ session }){
             )}
           </div>
 
-          <div className="detail-card">
+          <div className="detail-card" hidden={!selected}>
             {selected ? (
               <RequestDetail
                 key={selected.id} request={selected}
@@ -325,16 +339,15 @@ function Portal({ session }){
               <p className="muted pad">Start a conversation to message the RE IMAGE team.</p>
             )}
           </div>
-        </section>
-        </>}
+        </section>}
+        </section>}
     </ClientWorkspace>
   );
 }
 
-function RequestForm({ session, onCreated }){
-  const [open, setOpen] = useState(()=>new URLSearchParams(location.search).has('compose'));
+function RequestForm({ session, profile, onCancel, onCreated }){
   const [form, setForm] = useState({
-    first_name:'',
+    first_name:null,
     last_name:'',
     phone:'',
     business_name:'',
@@ -357,10 +370,10 @@ function RequestForm({ session, onCreated }){
     const row = {
       customer_id: session.user.id,
       email: session.user.email,
-      first_name: clean(form.first_name),
+      first_name: clean(form.first_name ?? profile.name),
       last_name: clean(form.last_name),
-      phone: clean(form.phone),
-      business_name: clean(form.business_name),
+      phone: profile.phone,
+      business_name: profile.business,
       service_choice: clean(form.service_choice),
       message: clean(form.message),
       status: 'new'
@@ -375,36 +388,18 @@ function RequestForm({ session, onCreated }){
       return;
     }
 
-    setNotice('');setOpen(false);
-    setForm({
-      first_name:'',
-      last_name:'',
-      phone:'',
-      business_name:'',
-      service_choice:'General Question',
-      message:''
-    });
-
     await onCreated(data.id);
   }
 
-  if(!open){
-    return (
-      <button className="btn btn-primary" onClick={() => setOpen(true)}>
-        New message
-      </button>
-    );
-  }
-
   return (
-    <form className="quick-form" onSubmit={submit}>
-      <div className="form-grid"><label>Your name<input className="input" autoComplete="name" value={form.first_name} onChange={e=>update('first_name',e.target.value)} required/></label>
-        <label>Topic<select className="input" value={form.service_choice} onChange={e=>update('service_choice',e.target.value)}>
-          {SITE.services.map(s=><option key={s}>{s}</option>)}</select></label></div>
-      <label>Message to RE IMAGE<textarea className="input" value={form.message} onChange={e=>update('message',e.target.value)} required/></label>
+    <form className="workspace-card message-composer" onSubmit={submit}>
+      <h2>New message</h2>
+      <div className="composer-grid"><label className="composer-field">Your name<input className="composer-control" autoComplete="name" value={form.first_name ?? profile.name} onChange={e=>update('first_name',e.target.value)} required/></label>
+        <TopicSelect value={form.service_choice} onChange={value=>update('service_choice',value)}/></div>
+      <label className="composer-field">Message to RE IMAGE<textarea className="composer-control" value={form.message} onChange={e=>update('message',e.target.value)} required/></label>
       <div className="action-row">
         <button className="btn btn-primary" disabled={busy}>Send message</button>
-        <button type="button" className="btn btn-secondary" onClick={() => setOpen(false)}>Cancel</button>
+        <button type="button" className="btn btn-secondary" onClick={onCancel}>Cancel</button>
       </div>
 
       {notice && <div className="notice show">{notice}</div>}
