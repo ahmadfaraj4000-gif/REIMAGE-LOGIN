@@ -137,8 +137,8 @@ function NewPurchase({email}){
     if(!buying || !panel.current)return;
     return mountPurchase(panel.current,{sku:selected,offer:discount?{...offer,once:discount.setupCents}:offer,email,back:()=>setBuying(false),
       async createSession(contact){
-        const {data,error}=await supabase.functions.invoke('storefront/checkout',{body:{offer:selected,systemTerms:'split-v3',portalPurchase:true,...(discount?{promoCode:discount.code,quotedSetupCents:discount.setupCents}:{}),...contact}});
-        if(error || !data?.clientSecret)throw new Error('Unable to start checkout. Please check your contact details and try again.');
+        const {data,error}=await supabase.functions.invoke('storefront/checkout',{body:{offer:selected,systemTerms:'split-v4',portalPurchase:true,...(discount?{promoCode:discount.code,quotedSetupCents:discount.setupCents}:{}),...contact}});
+        if(error || !(contact.agreementPreview?data?.digest:data?.clientSecret))throw new Error('Unable to start checkout. Please check your contact details and try again.');
         return data;
       },
       complete:()=>location.assign('/?checkout=complete')});
@@ -171,7 +171,7 @@ function PurchaseProgress({userId}){
       const rows=[];
       const selectedOrder=new URLSearchParams(location.search).get('order');
       for(let offset=0;current;offset+=500){
-        let query=supabase.from('store_orders').select('id,title,offer,created_at,amount_paid,contract_ends_at,stage,stages,note,subscription_status,updated_at,store_history(stage,note,changed_at)').eq('customer_id',userId);
+        let query=supabase.from('store_orders').select('id,title,business_name,buyer_name,offer,created_at,amount_paid,contract_ends_at,stage,stages,note,subscription_status,updated_at,store_history(stage,note,changed_at)').eq('customer_id',userId);
         if(selectedOrder)query=query.eq('id',selectedOrder);
         const {data,error}=await query.order('created_at',{ascending:false}).order('id').range(offset,offset+499);
         if(!current)return;
@@ -191,11 +191,12 @@ function PurchaseProgress({userId}){
   const visible = orderId ? orders.filter(order => order.id === orderId) : orders;
   const date = value=>new Intl.DateTimeFormat('en-US',{dateStyle:'long',timeZone:'America/New_York'}).format(new Date(value));
   const money = cents=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(cents/100);
-  return <section className="requests-card pad purchase-log">{orderId && <a href="/">← All purchases</a>}<h1>{orderId && visible.length ? visible[0].title : 'Purchase history'}</h1>
+  const project=visible.find(o=>o.business_name && o.stages?.[0]==='System project tracker');
+  return <section className="requests-card pad purchase-log">{orderId && <a href="/">← All purchases</a>}<h1>{project ? 'Welcome, '+project.business_name : orderId && visible.length ? visible[0].title : 'Purchase history'}</h1>{project && <p>{project.buyer_name}</p>}
     {orderId && !visible.length && !status && <p>This purchase is unavailable for this account.</p>}
     {status && <p role="status">{status}</p>}
     {visible.map(o=>{
-      if(o.stages?.[0]==='System project tracker')return <SystemProject key={o.id} orderId={o.id}/>;
+      if(o.stages?.[0]==='System project tracker')return <SystemProject key={o.id} orderId={o.id} businessName={o.business_name} customerName={o.buyer_name}/>;
       const marketing=['growth-foundation','full-scale'].includes(o.offer);
       const discover=o.offer.startsWith('discover');
       const tracked=!marketing && !discover;

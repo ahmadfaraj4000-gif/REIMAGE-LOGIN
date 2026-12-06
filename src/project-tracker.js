@@ -1,9 +1,9 @@
 import './project-tracker.css';
 const reviews={
-  public:{build:'Public pages',review:'Public pages demo'},
+  public:{review:'Public pages demo'},
   admin:{review:'Admin portal demo'},
-  client:{build:'Client portal',review:'Client portal review'},
-  midpoint:{review:'Midpoint review'},
+  client:{review:'Client portal demo'},
+  midpoint:{review:'Public pages demo'},
   finished:{review:'Final approval'}
 };
 export function currentReview(p){
@@ -14,7 +14,6 @@ function milestones(p){
   const stages=[{key:'onboard',label:'Onboarding'}];
   p.review_path.forEach((phase,i)=>{
     const info=reviews[phase];
-    if(info.build)stages.push({key:phase+'-build',label:info.build});
     stages.push({key:phase,label:info.review});
     if(i===0 && p.setup_plan==='40-30-30')stages.push({key:'mid-pay',label:phase==='public'?'Second payment':'Midpoint payment'});
   });
@@ -25,8 +24,7 @@ function currentMilestone(p){
   if(p.step<=2)return 'onboard';
   if(p.step>=6)return 'domain';
   if(p.step===5)return isMidpoint(p)?'mid-pay':'final-pay';
-  const phase=currentReview(p);
-  return p.step===3 && reviews[phase].build?phase+'-build':phase;
+  return currentReview(p);
 }
 export const money=cents=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(cents/100);
 export function element(tag,text,cls){
@@ -57,7 +55,7 @@ export function tracker(p,events){
    2:'Collect the content and access needed for the build.',
    3:'Prepare the '+reviewLabel(p).toLowerCase()+' for the customer.',
    4:'Open the preview, then approve this stage or request changes.',
-   5:midpoint?'The first demo is approved. The 30% midpoint installment is due.':'The completed build is approved. The final setup payment is due.',
+   5:midpoint?(p.demo_delivery_payment?'Your first demo link is ready. The second payment of 30% is due.':'The first demo is approved. The 30% midpoint installment is due.'):'The completed build is approved. The final setup payment is due.',
    6:'The setup balance is paid. Connect the domain and confirm launch.',
    7:'Your website is live.'
  };

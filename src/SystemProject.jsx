@@ -1,9 +1,10 @@
+import SystemDocuments from './SystemDocuments';
 import React,{useEffect,useRef} from 'react';
 import {stripeClient,appearance} from './branded-checkout';
 import {supabase} from './supabaseClient';
 import {element,field,tracker,updateProject,billing,money,isMidpoint,reviewLabel} from './project-tracker';
 
-export default function SystemProject({orderId}){
+export default function SystemProject({orderId,businessName,customerName}){
  const host=useRef(null);
  useEffect(()=>{
    let active=true,last='',running=false,cardElement;
@@ -22,13 +23,17 @@ export default function SystemProject({orderId}){
        if(!active)return;
        const snapshot=JSON.stringify({...p,invoice_id:undefined,midpoint_invoice_id:undefined});if(snapshot===last)return;last=snapshot;
        const {card,next,button,status}=tracker(p,p.system_updates);
+       if(businessName){
+         const heading=card.querySelector('h2');heading.textContent=businessName;
+         heading.after(element('p',[customerName,p.title].filter(Boolean).join(' · ')));
+       }
        async function advance(action,message=''){await updateProject(supabase,p,action,{message});await refresh();}
        if(p.step===4){
          button(next,reviewLabel(p)==='Final approval'?'Approve finished website':'Approve '+reviewLabel(p).toLowerCase(),()=>advance('approve'));
          const remarks=field(next,'Requested changes','textarea');remarks.maxLength=2000;
          button(next,'Request changes',()=>{if(!remarks.value.trim())throw new Error('Describe the change you need.');return advance('revise',remarks.value.trim());});
        }
-       if(p.step===5)button(next,isMidpoint(p)?'Review midpoint payment':'Review final payment',async()=>{
+       if(p.step===5)button(next,isMidpoint(p)?'Pay second installment · 30%':'Pay final installment · '+(p.setup_plan==='40-60'?'60%':'30%'),async()=>{
          const quote=await billing(supabase,p,'quote');if(quote.paid)return refresh();
          const controls=element('div');next.querySelector('.invoice-controls')?.remove();controls.className='invoice-controls';
          controls.append(element('p','Billing contact: '+quote.contact));
@@ -58,6 +63,6 @@ export default function SystemProject({orderId}){
    }
    refresh();const timer=setInterval(refresh,15000);window.addEventListener('focus',refresh);
    return ()=>{active=false;cardElement?.destroy();clearInterval(timer);window.removeEventListener('focus',refresh);};
- },[orderId]);
- return <div ref={host}>Loading project tracker…</div>;
+ },[orderId,businessName,customerName]);
+ return <><div ref={host}>Loading project tracker…</div><SystemDocuments orderId={orderId}/></>;
 }

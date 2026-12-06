@@ -1,3 +1,4 @@
+import {signAgreement} from './system-signature.js';
 let loading;
 export async function stripeClient(key){
   if(!key?.startsWith('pk_'))throw new Error('Secure payment is unavailable.');
@@ -39,8 +40,13 @@ export function mountPurchase(root,{sku,offer,email='',createSession,complete,st
     const previous=el('button',listing?'← Business details':'← Order summary');previous.type='button';previous.className='purchase-back';previous.onclick=back;form.append(previous);
   }
   form.append(el('h2','Contact details'));
-  const emailField=input(form,'Email','email',email);emailField.autocomplete='email';emailField.readOnly=Boolean(email);
+  let businessName, customerName;
+  if(split){
+    businessName=input(form,'Business name','text');businessName.autocomplete='organization';businessName.maxLength=160;
+    customerName=input(form,'Customer full name','text');customerName.autocomplete='name';customerName.maxLength=120;
+  }
   const phone=input(form,'Phone number','tel');phone.autocomplete='tel';phone.maxLength=30;
+  const emailField=input(form,'Email','email',email);emailField.autocomplete='email';emailField.readOnly=Boolean(email);
   const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/100);
   const terms=el('a','Terms & billing');terms.href='https://reimagebs.com/terms.html';terms.target='_blank';terms.rel='noopener';
   const auth=el('fieldset');form.append(auth);auth.append(el('legend','Payment authorization'));
@@ -63,11 +69,11 @@ export function mountPurchase(root,{sku,offer,email='',createSession,complete,st
     planChoice=choices('Choose your setup payment plan','setupPlan',[
       ['40-60','40% down · 60% at completion',money(balance)+' after you approve the completed build.'],
       ['40-30-30','40% down · 30% at midpoint · 30% at completion',
-        money(midpoint)+' after you approve the midpoint demo, then '+money(balance-midpoint)+' after you approve the completed build.']
+        money(midpoint)+' when you receive the first demo link, then '+money(balance-midpoint)+' after you approve the completed build.']
     ]);
     choice=choices('How will you pay your setup installments?','balancecard',[
-      ['self','Pay in my account','I’ll sign in and pay each installment after I approve that stage.'],
-      ['staff','Use my saved card','I authorize RE IMAGE Business Solutions to charge my deposit card for each setup installment after I approve that stage.']
+      ['self','Pay in my account','I’ll sign in and pay each installment when it is due under my selected payment plan.'],
+      ['staff','Use my saved card','I authorize RE IMAGE Business Solutions to charge my deposit card for each setup installment when it is due under my selected payment plan.']
     ]);
     const monthlyLabel=el('label');
     monthlyConsent=el('input');monthlyConsent.type='checkbox';monthlyConsent.required=true;
@@ -86,7 +92,7 @@ export function mountPurchase(root,{sku,offer,email='',createSession,complete,st
     auth.append(label);choice=()=>check.checked?'accepted':'';
   }
   auth.append(terms);
-  const start=el('button','Continue to payment');start.className='btn btn-primary';form.append(start);
+  const start=el('button',split?'Review and sign agreement':'Continue to payment');start.className='btn btn-primary';form.append(start);
   const feedback=el('p');feedback.setAttribute('role','status');root.replaceChildren(...(steps?[]:[progress]),form,feedback);
   let session,checkout,actions,busy=false;const mounted=[];
   const payment=el('section');payment.className='reimage-payment';payment.hidden=true;root.append(payment);
@@ -95,7 +101,14 @@ export function mountPurchase(root,{sku,offer,email='',createSession,complete,st
     try{
       const number=phone.value.trim();
       if(!/^\d{7,15}$/.test(number.replace(/\D/g,'')))throw new Error('Enter a valid phone number, including the area code.');
-      session=await createSession({presentation:'elements',buyerEmail:emailField.value.trim(),buyerPhone:number,approval:choice(),...(split?{monthlyAutopay:monthlyConsent.checked,setupPlan:planChoice()}:{})});
+      const contact={presentation:'elements',buyerEmail:emailField.value.trim(),buyerPhone:number,approval:choice(),...(split?{businessName:businessName.value.trim(),customerName:customerName.value.trim(),monthlyAutopay:monthlyConsent.checked,setupPlan:planChoice()}:{})};
+      if(split){
+        const preview=await createSession({...contact,agreementPreview:true});
+        const signature=await signAgreement(preview,contact.customerName);
+        if(!signature){feedback.textContent='';return;}
+        contact.signature=signature;
+      }
+      session=await createSession(contact);
       if(!root.isConnected)return;
       const stripe=await stripeClient(session.publishableKey);
       checkout=stripe.initCheckoutElementsSdk({clientSecret:session.clientSecret,elementsOptions:{appearance,syncAddressCheckbox:'billing'}});
