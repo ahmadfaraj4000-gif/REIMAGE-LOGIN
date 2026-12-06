@@ -23,3 +23,35 @@
 .reimage-payment fieldset p{font-size:.94rem;color:#435968}
 .reimage-payment :focus-visible{outline:2px solid #0e417c;outline-offset:3px}
 .reimage-payment a{color:#075cb5;text-underline-offset:3px}
+
+.reimage-payment label.monthly-authorization {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid #c9d1db;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.reimage-payment .monthly-authorization:has(:checked) {
+  border-color: #0e417c;
+  background: #f0f4f8;
+}
+.reimage-payment .monthly-authorization input[type=checkbox] {
+  appearance: auto;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  padding: 0;
+  margin: 2px 0 0;
+  accent-color: #033772;
+}
+.reimage-payment .monthly-authorization small {
+  display: block;
+  margin-top: 4px;
+  color: #435968;
+  font-size: .875rem;
+  font-weight: 400;
+  line-height: 1.5;
+}

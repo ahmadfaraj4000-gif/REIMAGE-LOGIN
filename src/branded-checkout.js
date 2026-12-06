@@ -48,7 +48,13 @@ export function mountPurchase(root,{sku,offer,email='',createSession,complete,st
   if(split){
     const monthlyLabel=el('label');
     monthlyConsent=el('input');monthlyConsent.type='checkbox';monthlyConsent.required=true;
-    monthlyLabel.append(monthlyConsent,document.createTextNode(' I authorize RE IMAGE to save my deposit card and charge '+money(offer.monthly)+' plus applicable tax every month, starting one calendar month after my final 60% payment clears.'));
+    monthlyLabel.className='monthly-authorization';
+    const monthlyCopy=el('span');
+    monthlyCopy.append(
+      el('strong','Monthly billing authorization'),
+      el('small','I authorize RE IMAGE Business Solutions to save my deposit card and charge it '+money(offer.monthly)+' plus applicable tax every month, starting one calendar month after my final 60% payment clears.')
+    );
+    monthlyLabel.append(monthlyConsent,monthlyCopy);
     auth.append(monthlyLabel);
     auth.append(el('p','Your deposit is '+money(Math.round(offer.once*.4))+'. The balance of '+money(offer.once-Math.round(offer.once*.4))+' is due after preview approval. Applicable tax is added.'));
     const options=el('fieldset');options.className='balance-choices';options.append(el('legend','How will you pay the final balance?'));auth.append(options);
