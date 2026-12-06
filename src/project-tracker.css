@@ -13,3 +13,6 @@
 .system-tracker button:disabled{opacity:.6}.system-tracker a{color:#013b7e;text-decoration:underline;overflow-wrap:anywhere}
 .system-tracker details{margin-top:16px}.system-tracker summary{cursor:pointer;font-weight:650}.system-tracker .project-event{border-top:1px solid #dae0e7;padding:10px 0;white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:650px){.system-tracker ol{flex-direction:column}.system-tracker .milestone{flex-direction:row;align-items:center;padding:0 0 10px;gap:12px}.system-tracker .milestone:before{left:14px;right:auto;height:100%;width:3px;top:5px}.system-tracker .milestone small{margin-left:auto}}
+
+.system-tracker .split-milestones {display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));row-gap:14px}
+@media(max-width:650px){.system-tracker .split-milestones{display:flex}}

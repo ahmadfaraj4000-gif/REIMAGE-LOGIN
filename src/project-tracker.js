@@ -8,19 +8,26 @@ export function element(tag,text,cls){
 export function field(parent,label,tag='input'){
  const wrapper=element('label',label),input=element(tag);wrapper.append(input);parent.append(wrapper);return input;
 }
+export const isMidpoint=p=>p.setup_plan==='40-30-30' && !p.midpoint_paid_at;
 export function tracker(p,events){
  const card=element('article',null,'system-tracker');
- card.append(element('h2',p.title),element('p','Setup '+money(p.setup_cents)+' · Deposit '+money(p.setup_cents-p.balance_cents)+' · Final balance '+money(p.balance_cents)+' before applicable tax'));
- const steps=element('ol');steps.setAttribute('aria-label','Project milestones');
- labels.forEach((label,i)=>{
-   const done=i+1<p.step || p.step===7,current=i+1===p.step;
+ const split=p.setup_plan==='40-30-30',midpoint=isMidpoint(p),first=Math.round(p.setup_cents*.3);
+ const plan=split?'40% deposit · 30% at midpoint · 30% at completion':'40% deposit · 60% at completion';
+ card.append(element('h2',p.title),element('strong',plan),element('p','Setup '+money(p.setup_cents)+' · Deposit '+money(p.setup_cents-p.balance_cents)+(split?' · Midpoint '+money(first)+' · Final '+money(p.balance_cents-first):' · Final '+money(p.balance_cents))+' before applicable tax'));
+ const stages=split?['Deposit','Onboarding','Build','Midpoint demo','Midpoint payment','Finish build','Final review','Final payment','Domain','Live']:labels;
+ const currentIndex=p.step-1+(split && p.midpoint_paid_at?3:0);
+ const steps=element('ol');if(split)steps.className='split-milestones';steps.setAttribute('aria-label','Project milestones');
+ stages.forEach((label,i)=>{
+   const done=i<currentIndex || p.step===7,current=i===currentIndex;
    const row=element('li',null,'milestone'+(done?' complete':''));
    if(current)row.setAttribute('aria-current','step');
-   row.append(element('span',done?'✓':String(i+1),'marker'),element('strong',label),element('small',done?'Done':current?'Current':'Upcoming'));steps.append(row);
+   row.append(element('span',String(i+1),'marker'),element('strong',label),element('small',done?'Done':current?'Current':'Upcoming'));steps.append(row);
  });
  card.append(steps);
  const next=element('section',null,'next-action');
- next.append(element('h3',labels[p.step-1]),element('p',hints[p.step-1]));
+ const midpointHints={3:'Prepare the midpoint demo for customer review.',4:'Review the midpoint demo and approve it or request changes.',5:'The demo is approved. The first 30% installment is due.'};
+ next.append(element('h3',stages[currentIndex]),element('p',(midpoint && midpointHints[p.step]) || hints[p.step-1]));
+ if(p.first_monthly_charge_at)next.append(element('p','First monthly billing date: '+new Intl.DateTimeFormat('en-US',{dateStyle:'long',timeZone:'America/New_York'}).format(new Date(p.first_monthly_charge_at))));
  if(p.step<6)next.append(element('p','Your website stays on its preview address until the final payment clears.'));
  if(p.preview_url && /^https:\/\//.test(p.preview_url)){
    const a=element('a','Open website preview ↗');a.href=p.preview_url;a.target='_blank';a.rel='noopener noreferrer';next.append(a);
@@ -45,11 +52,12 @@ export function tracker(p,events){
  return {card,next,status,history,button};
 }
 export async function updateProject(db,p,action,{message='',link='',delivery='portal'}={}){
+ if(isMidpoint(p) && ['review','approve','revise'].includes(action))action='mid_'+action;
  const {error}=await db.rpc('system_project_action',{project:p.id,expected:p.step,action,message,link,delivery,request_id:crypto.randomUUID()});
  if(error)throw error;
 }
 export async function billing(db,p,action,total){
- const {data,error}=await db.functions.invoke('storefront/project-payment',{body:{project:p.id,action,total}});
+ const {data,error}=await db.functions.invoke('storefront/project-payment',{body:{project:p.id,action,total,installment:isMidpoint(p)?'midpoint':'final'}});
  if(error || data?.error)throw new Error(data?.error || 'Payment service unavailable. Refresh to check the payment status before retrying.');
  return data;
 }

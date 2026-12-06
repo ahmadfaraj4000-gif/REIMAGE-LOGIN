@@ -44,29 +44,41 @@ export function mountPurchase(root,{sku,offer,email='',createSession,complete,st
   const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/100);
   const terms=el('a','Terms & billing');terms.href='https://reimagebs.com/terms.html';terms.target='_blank';terms.rel='noopener';
   const auth=el('fieldset');form.append(auth);auth.append(el('legend','Payment authorization'));
-  let choice, monthlyConsent;
+  let choice, monthlyConsent, planChoice;
   if(split){
+    const deposit=Math.round(offer.once*.4);
+    const midpoint=Math.round(offer.once*.3);
+    const balance=offer.once-deposit;
+    function choices(title,name,rows){
+      const group=el('fieldset');group.className='balance-choices';group.append(el('legend',title));
+      for(const [value,heading,detail] of rows){
+        const label=el('label'),radio=el('input'),copy=el('span');
+        radio.type='radio';radio.name=name;radio.value=value;radio.required=true;
+        copy.append(el('strong',heading),el('small',detail));label.append(radio,copy);group.append(label);
+      }
+      auth.append(group);
+      return ()=>group.querySelector(':checked')?.value;
+    }
+    auth.append(el('p','Your 40% deposit is '+money(deposit)+' today. Applicable tax is added to each payment.'));
+    planChoice=choices('Choose your setup payment plan','setupPlan',[
+      ['40-60','40% down · 60% at completion',money(balance)+' after you approve the completed build.'],
+      ['40-30-30','40% down · 30% at midpoint · 30% at completion',
+        money(midpoint)+' after you approve the midpoint demo, then '+money(balance-midpoint)+' after you approve the completed build.']
+    ]);
+    choice=choices('How will you pay your setup installments?','balancecard',[
+      ['self','Pay in my account','I’ll sign in and pay each installment after I approve that stage.'],
+      ['staff','Use my saved card','I authorize RE IMAGE Business Solutions to charge my deposit card for each setup installment after I approve that stage.']
+    ]);
     const monthlyLabel=el('label');
     monthlyConsent=el('input');monthlyConsent.type='checkbox';monthlyConsent.required=true;
     monthlyLabel.className='monthly-authorization';
     const monthlyCopy=el('span');
     monthlyCopy.append(
       el('strong','Monthly billing authorization'),
-      el('small','I authorize RE IMAGE Business Solutions to save my deposit card and charge it '+money(offer.monthly)+' plus applicable tax every month, starting one calendar month after my final 60% payment clears.')
+      el('small','I authorize RE IMAGE Business Solutions to save my deposit card and charge it '+money(offer.monthly)+' plus applicable tax every month, starting one calendar month after my last setup payment clears.')
     );
     monthlyLabel.append(monthlyConsent,monthlyCopy);
     auth.append(monthlyLabel);
-    auth.append(el('p','Your deposit is '+money(Math.round(offer.once*.4))+'. The balance of '+money(offer.once-Math.round(offer.once*.4))+' is due after preview approval. Applicable tax is added.'));
-    const options=el('fieldset');options.className='balance-choices';options.append(el('legend','How will you pay the final balance?'));auth.append(options);
-    for(const [value,title,description] of [
-      ['self','Pay in my account','I’ll sign in and pay after approving the preview.'],
-      ['staff','Authorize my saved card','I authorize RE IMAGE to charge my saved card for the final balance after I approve the preview.']
-    ]){
-      const label=el('label'),radio=el('input'),copy=el('span');radio.type='radio';radio.name='balancecard';radio.value=value;radio.required=true;
-      copy.append(el('strong',title),el('small',description));label.append(radio,copy);options.append(label);
-    }
-    choice=()=>options.querySelector(':checked')?.value;
-
   }else{
     const label=el('label'),check=el('input');check.type='checkbox';check.required=true;
     label.append(check,document.createTextNode(offer.weekly?' I agree to six months of weekly payments at '+money(offer.weekly)+' plus applicable tax.':
@@ -83,7 +95,7 @@ export function mountPurchase(root,{sku,offer,email='',createSession,complete,st
     try{
       const number=phone.value.trim();
       if(!/^\d{7,15}$/.test(number.replace(/\D/g,'')))throw new Error('Enter a valid phone number, including the area code.');
-      session??=await createSession({presentation:'elements',buyerEmail:emailField.value.trim(),buyerPhone:number,approval:choice(),...(split?{monthlyAutopay:monthlyConsent.checked}:{})});
+      session=await createSession({presentation:'elements',buyerEmail:emailField.value.trim(),buyerPhone:number,approval:choice(),...(split?{monthlyAutopay:monthlyConsent.checked,setupPlan:planChoice()}:{})});
       if(!root.isConnected)return;
       const stripe=await stripeClient(session.publishableKey);
       checkout=stripe.initCheckoutElementsSdk({clientSecret:session.clientSecret,elementsOptions:{appearance,syncAddressCheckbox:'billing'}});
@@ -92,6 +104,10 @@ export function mountPurchase(root,{sku,offer,email='',createSession,complete,st
       actions=ready.actions;
       payment.replaceChildren();form.hidden=true;payment.hidden=false;
       showSteps(progress,listing?3:2,listing);payment.append(el('h2','Payment'));progress.scrollIntoView({block:'start'});
+      if(split){
+        const plan=planChoice()==='40-30-30'?'40% today · 30% after the midpoint demo · 30% at completion':'40% today · 60% at completion';
+        payment.append(el('p',plan+'. Monthly billing starts one calendar month after your final setup payment clears.'));
+      }
       function mount(label,component){const host=el('div');payment.append(el('h3',label),host);component.mount(host);mounted.push(component);}
       if(offer.ship)mount('Shipping address',checkout.createShippingAddressElement({fields:{phone:'never'}}));
       mount('Billing name and address',checkout.createBillingAddressElement({fields:{phone:'never'}}));

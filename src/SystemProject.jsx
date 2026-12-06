@@ -1,7 +1,7 @@
 import React,{useEffect,useRef} from 'react';
 import {stripeClient,appearance} from './branded-checkout';
 import {supabase} from './supabaseClient';
-import {element,field,tracker,updateProject,billing,money} from './project-tracker';
+import {element,field,tracker,updateProject,billing,money,isMidpoint} from './project-tracker';
 
 export default function SystemProject({orderId}){
  const host=useRef(null);
@@ -15,24 +15,24 @@ export default function SystemProject({orderId}){
        if(!active)return;
        if(result.error){if(!last)host.current.textContent='Loading your project tracker. Please refresh if it does not appear.';return;}
        const p=result.data;
-       if(p.step===5 && p.invoice_id){
+       if(p.step===5 && (isMidpoint(p)?p.midpoint_invoice_id:p.invoice_id)){
          const sync=await billing(supabase,p,'sync').catch(()=>null);
-         if(sync?.paid){const {data:updated}=await supabase.from('system_projects').select('step,paid_at').eq('id',p.id).single();if(updated)Object.assign(p,updated);}
+         if(sync?.paid){const {data:updated}=await supabase.from('system_projects').select('step,paid_at,midpoint_paid_at,first_monthly_charge_at').eq('id',p.id).single();if(updated)Object.assign(p,updated);}
        }
        if(!active)return;
-       const snapshot=JSON.stringify({...p,invoice_id:undefined});if(snapshot===last)return;last=snapshot;
+       const snapshot=JSON.stringify({...p,invoice_id:undefined,midpoint_invoice_id:undefined});if(snapshot===last)return;last=snapshot;
        const {card,next,button,status}=tracker(p,p.system_updates);
        async function advance(action,message=''){await updateProject(supabase,p,action,{message});await refresh();}
        if(p.step===4){
-         button(next,'Approve for launch',()=>advance('approve'));
+         button(next,isMidpoint(p)?'Approve midpoint demo':'Approve completed build',()=>advance('approve'));
          const remarks=field(next,'Requested changes','textarea');remarks.maxLength=2000;
          button(next,'Request changes',()=>{if(!remarks.value.trim())throw new Error('Describe the change you need.');return advance('revise',remarks.value.trim());});
        }
-       if(p.step===5)button(next,'Review final payment',async()=>{
+       if(p.step===5)button(next,isMidpoint(p)?'Review midpoint payment':'Review final payment',async()=>{
          const quote=await billing(supabase,p,'quote');if(quote.paid)return refresh();
          const controls=element('div');next.querySelector('.invoice-controls')?.remove();controls.className='invoice-controls';
          controls.append(element('p','Billing contact: '+quote.contact));
-         controls.append(element('p','Final amount including applicable tax: '+money(quote.total)));
+         controls.append(element('p','Installment including applicable tax: '+money(quote.total)));
          button(controls,'Pay '+money(quote.total)+' with deposit card',async()=>{
            const result=await billing(supabase,p,'pay',quote.total);
            if(result.paid)await refresh();else status.textContent=result.message || 'Awaiting payment confirmation.';
