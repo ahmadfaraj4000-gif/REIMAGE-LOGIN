@@ -1,3 +1,4 @@
+import Maintenance from './Maintenance';
 import TopicSelect from './TopicSelect';
 import {useCustomerContact} from './useCustomerContact';
 import ClientWorkspace,{currentSection} from './ClientWorkspace';
@@ -302,6 +303,7 @@ function Portal({ session }){
 
   return (
     <ClientWorkspace firstName={profile.first} section={section} email={session.user.email} onSignOut={signOut}>
+      {section==='maintenance' && <Maintenance userId={session.user.id}/>}
       {section==='start' && <NewPurchase profile={profile} email={session.user.email}/>}
       {(section==='projects' || section==='billing') && <PurchaseProgress userId={session.user.id} billing={section==='billing'}/>}
       {section==='messages' && <section className="client-inbox"><header className="inbox-heading"><h1>Messages</h1>

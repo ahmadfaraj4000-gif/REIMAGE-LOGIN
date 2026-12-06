@@ -135,3 +135,10 @@
   min-height:44px;
   padding-inline:20px;
 }
+.maintenance-layout{display:grid;grid-template-columns:minmax(280px,.85fr) minmax(0,1.15fr);align-items:start;gap:24px;margin-top:20px}
+.maintenance-layout .workspace-card{min-width:0;padding:clamp(18px,2.3vw,32px)}
+.maintenance-layout h2{margin:0 0 20px}.maintenance-layout [role=status]:not(:empty){margin-top:16px}
+.maintenance-ticket{padding:18px 0;border-top:1px solid #d8e2ea;overflow-wrap:anywhere}
+.maintenance-ticket header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}.maintenance-ticket header span{color:#184d71;font-weight:600}
+.maintenance-ticket small{display:block;margin:5px 0 10px;color:#4d6376}.maintenance-ticket p{white-space:pre-wrap}
+@media(max-width:800px){.maintenance-layout{grid-template-columns:minmax(0,1fr);gap:16px}}

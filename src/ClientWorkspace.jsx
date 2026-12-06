@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {PanelsTopLeft,FolderPlus,MessagesSquare,Receipt,Mail,LogOut,Menu,PanelLeftClose,PanelLeftOpen} from 'lucide-react';
+import {Wrench,PanelsTopLeft,FolderPlus,MessagesSquare,Receipt,Mail,LogOut,Menu,PanelLeftClose,PanelLeftOpen} from 'lucide-react';
 import {SITE} from './site.config';
 import './workspace.css';
 
@@ -7,6 +7,7 @@ const sections=[
   ['projects','My projects',PanelsTopLeft],
   ['start','Start a project',FolderPlus],
   ['messages','Messages',MessagesSquare],
+  ['maintenance','Maintenance',Wrench],
   ['billing','Billing & documents',Receipt]
 ];
 export function currentSection(){
