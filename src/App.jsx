@@ -112,6 +112,36 @@ function Auth(){
   </form></main>;
 }
 
+function NewPurchase({email}){
+  const [offers,setOffers]=useState(null),[selected,setSelected]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
+  async function load(event){
+    if(!event.currentTarget.open || offers)return;
+    const {data,error}=await supabase.functions.invoke('storefront/catalog',{method:'GET'});
+    if(error){setNotice('Unable to load offers. Close and reopen to retry.');return;}
+    setOffers(data.offers);setNotice('');
+  }
+  async function buy(){
+    if(!selected || busy)return;
+    if(selected.startsWith('discover')){location.assign('https://reimagebs.com/checkout.html?offer='+encodeURIComponent(selected));return;}
+    setBusy(true);setNotice('');
+    try{
+      const {data,error}=await supabase.functions.invoke('storefront/checkout',{body:{offer:selected,systemTerms:'split-v1',portalPurchase:true}});
+      if(error || !data?.url || new URL(data.url).origin!=='https://checkout.stripe.com')throw Error();
+      location.assign(data.url);
+    }catch{setNotice('Unable to open checkout. Try again.');setBusy(false);}
+  }
+  const offer=offers?.[selected],money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/100);
+  const split=['foundation','business-hub','operations'].includes(selected);
+  return <details className="requests-card pad" onToggle={load}><summary>Start a purchase</summary>
+    {offers && <label>Product or plan <select value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Select an offer</option>
+      {Object.entries(offers).map(([sku,o])=><option key={sku} value={sku}>{o.title}</option>)}</select></label>}
+    {offer && <><p>{split?money(Math.round(offer.once*.4))+' deposit today · '+money(offer.once-Math.round(offer.once*.4))+' after approval · '+money(offer.monthly)+'/month from launch':
+      [offer.once && money(offer.once)+' one time',offer.monthly && money(offer.monthly)+'/month',offer.weekly && money(offer.weekly)+'/week for six months'].filter(Boolean).join(' · ')}. Applicable tax is shown before payment.</p>
+      <p>Use {email} for this purchase. Checkout collects your name, phone and payment authorization.</p>
+      <button className="btn btn-primary" disabled={busy} onClick={buy}>{selected.startsWith('discover')?'Continue to listing details':'Continue to secure checkout'}</button></>}
+    {notice && <p role="status">{notice}</p>}</details>;
+}
+
 function PurchaseProgress({userId}){
   const [orders,setOrders]=useState([]);
   const [status,setStatus]=useState('Loading purchases…');
@@ -252,6 +282,7 @@ function Portal({ session }){
           <button className="btn btn-light" aria-pressed={section==='progress'} onClick={()=>setSection('progress')}>Purchases</button>
           <button className="btn btn-light" aria-pressed={section==='requests'} onClick={()=>setSection('requests')}>Requests and messages</button>
         </nav>
+        {section==='progress' && <NewPurchase email={session.user.email}/>}
         {section==='progress' ? <PurchaseProgress userId={session.user.id}/> : <><section className="hero-panel">
           <div>
             <h1>Track your requests</h1>

@@ -30,6 +30,7 @@ export default function SystemProject({orderId}){
        if(p.step===5)button(next,'Review final payment',async()=>{
          const quote=await billing(supabase,p,'quote');if(quote.paid)return refresh();
          const controls=element('div');next.querySelector('.invoice-controls')?.remove();controls.className='invoice-controls';
+         controls.append(element('p','Billing contact: '+quote.contact));
          controls.append(element('p','Final amount including applicable tax: '+money(quote.total)));
          button(controls,'Pay '+money(quote.total)+' with deposit card',async()=>{
            const result=await billing(supabase,p,'pay',quote.total);
