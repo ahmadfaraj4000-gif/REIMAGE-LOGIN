@@ -153,3 +153,16 @@ dialog.system-signature.signing-form {
   .system-signature.signing-form iframe {height:30dvh; min-height:160px}
   .system-signature.signing-form .signature-heading {padding:10px 16px}
 }
+
+/* Keep the storefront's display typography out of signing controls. */
+@layer reimage-typography {
+  dialog.system-signature.signing-form #system-sign-title {
+    font-size:1.25rem!important; line-height:1.3!important; text-transform:none!important;
+    letter-spacing:normal!important; color:white!important; margin:0!important; padding:0!important;
+  }
+  dialog.system-signature.signing-form :is(label,legend,button,h3,span) {text-transform:none!important; letter-spacing:normal!important}
+  dialog.system-signature.signing-form [data-jump] {color:#07547f!important; background:#dfedf5!important; border:0!important; border-radius:6px; padding:7px 11px; text-decoration:none}
+  dialog.system-signature.signing-form #system-sign-title:focus {outline:0!important; box-shadow:none!important}
+  dialog.system-signature.signing-form button:focus:not(:focus-visible) {outline:0!important; box-shadow:none!important}
+  dialog.system-signature.signing-form button:focus-visible {outline:2px dashed currentColor!important; outline-offset:-4px!important; box-shadow:none!important}
+}

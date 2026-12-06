@@ -4,7 +4,7 @@ export function signAgreement(preview, customer){
   dialog.innerHTML = `
     <form>
       <header class="signature-heading">
-        <h2 id="system-sign-title">Review and sign</h2>
+        <h2 id="system-sign-title" tabindex="-1" autofocus>Review and sign</h2>
         <button type="button" data-close aria-label="Close agreement">×</button>
       </header>
       <div class="signature-layout">
