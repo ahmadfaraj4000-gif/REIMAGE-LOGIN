@@ -165,4 +165,12 @@ dialog.system-signature.signing-form {
   dialog.system-signature.signing-form #system-sign-title:focus {outline:0!important; box-shadow:none!important}
   dialog.system-signature.signing-form button:focus:not(:focus-visible) {outline:0!important; box-shadow:none!important}
   dialog.system-signature.signing-form button:focus-visible {outline:2px dashed currentColor!important; outline-offset:-4px!important; box-shadow:none!important}
+
+  dialog.system-signature.signing-form .agreement-consent input[type=checkbox] {
+    appearance:none!important; flex:0 0 20px!important; width:20px!important; height:20px!important;
+    min-width:20px!important; min-height:20px!important; padding:0!important; margin:2px 0 0!important;
+    border:1.5px solid #7890a3!important; border-radius:5px!important; background:#fff!important;
+  }
+  dialog.system-signature.signing-form .agreement-consent input[type=checkbox]:checked {background:#073b73!important; border-color:#073b73!important}
+  dialog.system-signature.signing-form [data-jump] {padding:8px 10px!important; text-decoration:none!important}
 }
