@@ -74,7 +74,7 @@ export function mountPurchase(root,{sku,offer,email='',createSession,complete,st
     ]);
     planGroup=auth.lastElementChild;planGroup.classList.add('setup-plans');
     const recommended=planGroup.querySelector('label');recommended.querySelector('input').checked=true;
-    recommended.querySelector('span').prepend(el('small','Recommended'));recommended.classList.add('recommended');
+    recommended.querySelector('span').prepend(el('small','Most popular'));recommended.classList.add('recommended');
     choice=choices('How will you pay your setup installments?','balancecard',[
       ['self','Pay in my account','I’ll sign in and pay each installment when it is due under my selected payment plan.'],
       ['staff','Use my saved card','I authorize RE IMAGE Business Solutions to charge my deposit card for each setup installment when it is due under my selected payment plan.']
