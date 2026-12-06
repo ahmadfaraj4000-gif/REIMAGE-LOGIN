@@ -1,3 +1,5 @@
+import ClientWorkspace,{currentSection} from './ClientWorkspace';
+import SystemDocuments from './SystemDocuments';
 import {mountDiscount,mountPurchase} from './branded-checkout.js';
 import './branded-checkout.css';
 import SystemProject from './SystemProject';
@@ -12,7 +14,7 @@ function clean(value){ return String(value || '').trim(); }
 function labelStatus(status){ return STATUS_LABELS[status || 'new'] || status || 'Received'; }
 function helpStatus(status){ return STATUS_HELP[status || 'new'] || 'Your request is being reviewed.'; }
 function formatDate(value){ return value ? new Date(value).toLocaleString([], { dateStyle:'medium', timeStyle:'short' }) : '-'; }
-function initials(email){ return clean(email).slice(0,2).toUpperCase() || 'CL'; }
+
 
 function App(){
   const [session, setSession] = useState(null);
@@ -116,12 +118,17 @@ function Auth(){
 
 function NewPurchase({email}){
   const [offers,setOffers]=useState(null),[selected,setSelected]=useState(''),[notice,setNotice]=useState('');
-  async function load(event){
-    if(!event.currentTarget.open || offers)return;
+  const [attempt,setAttempt]=useState(0);
+  useEffect(()=>{
+    let active=true;
+    async function load(){
     const {data,error}=await supabase.functions.invoke('storefront/catalog',{method:'GET'});
-    if(error){setNotice('Unable to load offers. Close and reopen to retry.');return;}
+    if(!active)return;
+    if(error){setNotice('Unable to load the project catalog.');return;}
     setOffers(data.offers);setNotice('');
-  }
+    }
+    load();return ()=>{active=false;};
+  },[attempt]);
   const panel=useRef(null),[buying,setBuying]=useState(false);
   const discountRoot=useRef(null),[discount,setDiscount]=useState(null),[pending,setPending]=useState(false);
   const offer=offers?.[selected], split=['foundation','business-hub','operations'].includes(selected);
@@ -149,9 +156,13 @@ function NewPurchase({email}){
   }
   const setup=discount?.setupCents ?? offer?.once;
   const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/100);
-  return <details className="requests-card pad" onToggle={load}><summary>Start a purchase</summary>
-    {offers && <label>Product or plan <select value={selected} disabled={buying} onChange={e=>{setDiscount(null);setPending(false);setSelected(e.target.value);}}><option value="">Select an offer</option>
-      {Object.entries(offers).map(([sku,o])=><option key={sku} value={sku}>{o.title}</option>)}</select></label>}
+  const groups=[['Systems',['foundation','business-hub','operations']],['Marketing',['growth-foundation','full-scale']],['Products & listings',Object.keys(offers||{}).filter(k=>!['foundation','business-hub','operations','growth-foundation','full-scale'].includes(k))]];
+  return <section><h1>Start a project</h1>{!offers && !notice && <p role="status">Loading catalog…</p>}
+    {!selected && offers && groups.map(([title,keys])=><section key={title}><h2>{title}</h2><div className="catalog-grid">{keys.filter(k=>offers[k]).map(k=>{
+      const o=offers[k];return <button type="button" className="catalog-card" key={k} onClick={()=>{setSelected(k);setDiscount(null);setPending(false);}}><strong>{o.title}</strong><small>{[o.once && money(o.once)+' setup',o.monthly && money(o.monthly)+'/month',o.weekly && money(o.weekly)+'/week'].filter(Boolean).join(' · ')}</small></button>;
+    })}</div></section>)}
+    {!selected && offers && <a href="/?view=messages&compose=1">Ask about a custom project</a>}
+    {offer && !buying && <><button className="catalog-back" onClick={()=>setSelected('')}>← All projects and services</button><h2>{offer.title}</h2></>}
     {offer && !buying && <>{split && <div className="setup-discount" ref={discountRoot}/>}
       {discount && <p>Setup before tax {money(offer.once)} · Discount {money(offer.once-setup)} · Discounted setup {money(setup)}</p>}
       <p>{split?money(setup)+' setup · Pay in full or choose a 40% deposit · '+money(offer.monthly)+'/month':
@@ -159,10 +170,10 @@ function NewPurchase({email}){
       {discount && <p>Two-payment option · {money(Math.round(setup*.3))} at midpoint and {money(setup-Math.round(setup*.4)-Math.round(setup*.3))} at completion.</p>}
       <p>Use {email} for this purchase. Checkout collects your name, phone and payment authorization.</p>
       <button className="btn btn-primary" hidden={buying} disabled={pending} onClick={buy}>{selected.startsWith('discover')?'Continue to listing details':'Continue to details'}</button></>}
-    <div ref={panel}/>{notice && <p role="status">{notice}</p>}</details>;
+    <div ref={panel}/>{notice && <p role="status">{notice} <button className="btn btn-light" onClick={()=>{setNotice('');setAttempt(n=>n+1);}}>Retry</button></p>}</section>;
 }
 
-function PurchaseProgress({userId}){
+function PurchaseProgress({userId,billing=false}){
   const [orders,setOrders]=useState([]);
   const [status,setStatus]=useState('Loading purchases…');
   useEffect(()=>{
@@ -181,7 +192,7 @@ function PurchaseProgress({userId}){
       }
       if(!current)return;
       setOrders(rows);
-      setStatus(rows.length?'':selectedOrder?'This purchase is unavailable for this account.':'Your purchases will appear here.');
+      setStatus(rows.length?'':selectedOrder?'This purchase is unavailable for this account.':'No projects or purchases yet.');
     }
     refresh();
     const timer=setInterval(refresh,15000);window.addEventListener('focus',refresh);
@@ -192,9 +203,12 @@ function PurchaseProgress({userId}){
   const date = value=>new Intl.DateTimeFormat('en-US',{dateStyle:'long',timeZone:'America/New_York'}).format(new Date(value));
   const money = cents=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(cents/100);
   const project=visible.find(o=>o.business_name && o.stages?.[0]==='System project tracker');
-  return <section className="requests-card pad purchase-log">{orderId && <a href="/">← All purchases</a>}<h1>{project ? 'Welcome, '+project.business_name : orderId && visible.length ? visible[0].title : 'Purchase history'}</h1>{project && <p>{project.buyer_name}</p>}
+  if(billing)return <section><h1>Billing &amp; documents</h1><div className="workspace-card"><h2>Billing account</h2><p>Manage your payment method and subscriptions through Stripe.</p><a href="https://billing.stripe.com/p/login/bJe9AV8UWe3G3cT9Of5Ne00">Open billing account</a></div>
+    {status && <p className="workspace-card" role="status">{status}</p>}
+    {visible.map(o=><article key={o.id} className="workspace-card"><h2>{o.business_name || o.title}</h2><p>{o.business_name && o.title+' · '}{money(o.amount_paid)} paid at checkout · {date(o.created_at)}</p>{o.stages?.[0]==='System project tracker' && <SystemDocuments orderId={o.id}/>}<a href={'/?order='+encodeURIComponent(o.id)}>View purchase and payments</a></article>)}</section>;
+  return <section className="requests-card pad purchase-log">{orderId && <a href="/">← All purchases</a>}<h1>{project ? 'Welcome, '+project.business_name : orderId && visible.length ? visible[0].title : 'My projects'}</h1>{project && <p>{project.buyer_name}</p>}
     {orderId && !visible.length && !status && <p>This purchase is unavailable for this account.</p>}
-    {status && <p role="status">{status}</p>}
+    {status && <div className="workspace-empty" role="status"><p>{status}</p>{status==='No projects or purchases yet.' && <a className="workspace-action" href="/?view=start">Start a project</a>}</div>}
     {visible.map(o=>{
       if(o.stages?.[0]==='System project tracker')return <SystemProject key={o.id} orderId={o.id} businessName={o.business_name} customerName={o.buyer_name}/>;
       const marketing=['growth-foundation','full-scale'].includes(o.offer);
@@ -214,7 +228,7 @@ function PurchaseProgress({userId}){
 }
 
 function Portal({ session }){
-  const [section, setSection] = useState('progress');
+  const section=currentSection();
   const [requests, setRequests] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -240,92 +254,50 @@ function Portal({ session }){
       setRequests([]);
     } else {
       setRequests(data || []);
-      if(!selectedId && data?.[0]){
-        setSelectedId(data[0].id);
-      }
+      setSelectedId(previous=>data?.some(r=>r.id===previous)?previous:data?.[0]?.id || null);
     }
 
     setLoading(false);
   }
 
-  async function loadMessages(requestId){
-    if(!requestId){
-      setMessages([]);
-      return;
+  const [messageRevision,setMessageRevision]=useState(0);
+  useEffect(()=>{if(section==='messages')load();},[section,session.user.id]);
+  useEffect(()=>{
+    let active=true;
+    setMessages([]);
+    if(section!=='messages' || !selected?.id)return;
+    async function refresh(){
+      const {data,error}=await supabase.from('messages').select('*').eq('request_id',selected.id).order('created_at',{ascending:true});
+      if(!active)return;
+      if(error){setNotice('Unable to load this conversation.');return;}
+      setMessages(data||[]);
     }
-
-    const { data, error } = await supabase
-      .from('messages')
-      .select('*')
-      .eq('request_id', requestId)
-      .order('created_at', { ascending:true });
-
-    if(error){
-      console.error('Message load failed:', error);
-      setMessages([]);
-      return;
-    }
-
-    setMessages(data || []);
-  }
-
-  useEffect(() => {
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    loadMessages(selected?.id);
-  }, [selected?.id]);
+    refresh();const timer=setInterval(refresh,15000);
+    return ()=>{active=false;clearInterval(timer);};
+  },[section,selected?.id,messageRevision]);
 
   async function signOut(){
     await supabase.auth.signOut();
   }
 
   return (
-    <div className="portal-shell">
-      <header className="topbar">
-        <div className="brand">
-          <img src={SITE.logo} alt="RE IMAGE logo" />
-          <span>{SITE.portalName}</span>
-        </div>
-
-        <div className="top-actions">
-          <span className="avatar">{initials(session.user.email)}</span>
-          <span className="email">{session.user.email}</span>
-          <button className="btn btn-light" onClick={load}>Refresh</button>
-          <button className="btn btn-light" onClick={signOut}>Sign Out</button>
-        </div>
-      </header>
-
-      <main className="main">
-        <nav className="client-nav" aria-label="Client sections">
-          <button className="btn btn-light" aria-pressed={section==='progress'} onClick={()=>setSection('progress')}>Purchases</button>
-          <button className="btn btn-light" aria-pressed={section==='requests'} onClick={()=>setSection('requests')}>Requests and messages</button>
-        </nav>
-        {section==='progress' && <NewPurchase email={session.user.email}/>}
-        {section==='progress' ? <PurchaseProgress userId={session.user.id}/> : <><section className="hero-panel">
-          <div>
-            <h1>Track your requests</h1>
-            <p className="muted">Submit a new request, view current status, and keep messages attached to each project.</p>
-          </div>
-
-          <RequestForm session={session} onCreated={load} />
-        </section>
-
+    <ClientWorkspace section={section} email={session.user.email} onSignOut={signOut}>
+      {section==='start' && <NewPurchase email={session.user.email}/>}
+      {(section==='projects' || section==='billing') && <PurchaseProgress userId={session.user.id} billing={section==='billing'}/>}
+      {section==='messages' && <><h1>Messages</h1><div className="workspace-card"><RequestForm session={session} onCreated={async id=>{setSelectedId(id);await load();}}/></div>
         {notice && <div className="notice show error">{notice}</div>}
 
         <section className="dashboard-grid">
           <div className="requests-card">
             <div className="card-head">
-              <h2>My Requests</h2>
+              <h2>Conversations</h2>
               <span>{requests.length} total</span>
             </div>
 
             {loading ? (
               <p className="muted pad">Loading requests...</p>
             ) : requests.length === 0 ? (
-              <p className="muted pad">No requests yet.</p>
+              <p className="muted pad">Your conversations with RE IMAGE will appear here.</p>
             ) : (
               requests.map(r => (
                 <button
@@ -344,30 +316,29 @@ function Portal({ session }){
           <div className="detail-card">
             {selected ? (
               <RequestDetail
-                request={selected}
+                key={selected.id} request={selected}
                 messages={messages}
                 session={session}
-                onMessageSent={() => loadMessages(selected.id)}
+                onMessageSent={() => setMessageRevision(n=>n+1)}
               />
             ) : (
-              <p className="muted pad">Select a request to view details.</p>
+              <p className="muted pad">Start a conversation to message the RE IMAGE team.</p>
             )}
           </div>
         </section>
         </>}
-      </main>
-    </div>
+    </ClientWorkspace>
   );
 }
 
 function RequestForm({ session, onCreated }){
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(()=>new URLSearchParams(location.search).has('compose'));
   const [form, setForm] = useState({
     first_name:'',
     last_name:'',
     phone:'',
     business_name:'',
-    service_choice:SITE.services[0],
+    service_choice:'General Question',
     message:''
   });
   const [notice, setNotice] = useState('');
@@ -381,7 +352,7 @@ function RequestForm({ session, onCreated }){
     e.preventDefault();
 
     setBusy(true);
-    setNotice('Submitting request...');
+    setNotice('Sending message…');
 
     const row = {
       customer_id: session.user.id,
@@ -395,9 +366,7 @@ function RequestForm({ session, onCreated }){
       status: 'new'
     };
 
-    const { error } = await supabase
-      .from('start_requests')
-      .insert(row);
+    const { data, error } = await supabase.from('start_requests').insert(row).select('id').single();
 
     setBusy(false);
 
@@ -406,78 +375,35 @@ function RequestForm({ session, onCreated }){
       return;
     }
 
-    setNotice('Request submitted. It now appears in your admin portal too.');
+    setNotice('');setOpen(false);
     setForm({
       first_name:'',
       last_name:'',
       phone:'',
       business_name:'',
-      service_choice:SITE.services[0],
+      service_choice:'General Question',
       message:''
     });
 
-    onCreated();
+    await onCreated(data.id);
   }
 
   if(!open){
     return (
       <button className="btn btn-primary" onClick={() => setOpen(true)}>
-        Submit New Request
+        New message
       </button>
     );
   }
 
   return (
     <form className="quick-form" onSubmit={submit}>
-      <div className="form-grid">
-        <input
-          className="input"
-          placeholder="First name"
-          value={form.first_name}
-          onChange={e => update('first_name', e.target.value)}
-          required
-        />
-
-        <input
-          className="input"
-          placeholder="Last name"
-          value={form.last_name}
-          onChange={e => update('last_name', e.target.value)}
-        />
-
-        <input
-          className="input"
-          placeholder="Phone"
-          value={form.phone}
-          onChange={e => update('phone', e.target.value)}
-        />
-
-        <input
-          className="input"
-          placeholder="Business name"
-          value={form.business_name}
-          onChange={e => update('business_name', e.target.value)}
-        />
-
-        <select
-          className="input"
-          value={form.service_choice}
-          onChange={e => update('service_choice', e.target.value)}
-        >
-          {SITE.services.map(s => <option key={s}>{s}</option>)}
-        </select>
-      </div>
-
-      <textarea
-        className="input"
-        placeholder="Tell us what you need..."
-        value={form.message}
-        onChange={e => update('message', e.target.value)}
-        required
-      />
-
+      <div className="form-grid"><label>Your name<input className="input" autoComplete="name" value={form.first_name} onChange={e=>update('first_name',e.target.value)} required/></label>
+        <label>Topic<select className="input" value={form.service_choice} onChange={e=>update('service_choice',e.target.value)}>
+          {SITE.services.map(s=><option key={s}>{s}</option>)}</select></label></div>
+      <label>Message to RE IMAGE<textarea className="input" value={form.message} onChange={e=>update('message',e.target.value)} required/></label>
       <div className="action-row">
-        <button className="btn btn-primary" disabled={busy}>Send Request</button>
+        <button className="btn btn-primary" disabled={busy}>Send message</button>
         <button type="button" className="btn btn-secondary" onClick={() => setOpen(false)}>Cancel</button>
       </div>
 
@@ -548,7 +474,7 @@ function RequestDetail({ request, messages, session, onMessageSent }){
         <span>{helpStatus(request.status)}</span>
       </div>
 
-      <div className="info-grid">
+      <details className="conversation-details"><summary>Contact details</summary><div className="info-grid">
         <div>
           <span>Business</span>
           <strong>{request.business_name || '-'}</strong>
@@ -570,7 +496,7 @@ function RequestDetail({ request, messages, session, onMessageSent }){
         </div>
       </div>
 
-      <label>Original Request</label>
+      </details><label>Opening message</label>
       <div className="message-box">{request.message || 'No message provided.'}</div>
 
       <div className="messages-head">
@@ -598,7 +524,7 @@ function RequestDetail({ request, messages, session, onMessageSent }){
       <form onSubmit={sendMessage} className="reply-form">
         <textarea
           className="input"
-          placeholder="Write a reply..."
+          aria-label="Reply to RE IMAGE" placeholder="Write a reply…"
           value={reply}
           onChange={e => setReply(e.target.value)}
         />
