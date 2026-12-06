@@ -1,4 +1,4 @@
-.reimage-payment{color:#142e44;background:#fff;margin:14px 0;padding:clamp(12px,3vw,24px);border:1px solid #d5e1e3;border-radius:14px;font:inherit}
+.reimage-payment{color:#142e44;background:#fff;margin:14px 0;padding:clamp(12px,3vw,24px);border:1px solid #d4dbe4;border-radius:14px;font:inherit}
 .reimage-payment[hidden]{display:none!important}
 .reimage-payment :is(h2,h3,legend){color:#142e44;text-align:left;text-transform:none}
 .reimage-payment h3{margin:18px 0 8px;font-size:1rem}
@@ -7,3 +7,19 @@
 .reimage-payment fieldset{border:0;margin:18px 0;padding:0;min-width:0}
 .reimage-payment button{margin-top:14px;min-height:44px}
 .reimage-payment p{line-height:1.5}
+.purchase-steps{display:flex;gap:6px;list-style:none;padding:0;margin:0 0 24px;scroll-margin-top:90px}
+.purchase-steps li{flex:1;min-width:0;border-top:3px solid #dbe1e8;padding-top:8px;font:600 13px/1.4 system-ui,sans-serif;color:#536573;text-align:left}
+.purchase-steps li.done{border-color:#839dbb}
+.purchase-steps li[aria-current]{border-color:#023876;color:#022e61}
+.reimage-payment{margin:16px 0 0;min-width:0}
+.reimage-payment h2{font-size:1.4rem;line-height:1.25;margin:0 0 16px}
+.reimage-payment input:not([type=checkbox]):not([type=radio]),.reimage-payment select{font-size:16px;min-height:48px}
+.reimage-payment button.btn{display:block;width:100%;min-height:48px}
+.reimage-payment .purchase-back{display:block;background:none;border:0;color:#123e71;padding:0;margin:0 0 8px;font:inherit;cursor:pointer}
+.reimage-payment .balance-choices label{display:flex;align-items:flex-start;gap:10px;border:1px solid #c9d1db;border-radius:10px;padding:12px;cursor:pointer}
+.reimage-payment .balance-choices label:has(:checked){border-color:#0e417c;background:#f0f4f8}
+.reimage-payment .balance-choices input[type=radio]{appearance:auto;flex:none;width:18px;height:18px;min-height:0;margin:2px 0 0;padding:0;accent-color:#033772}
+.balance-choices small{display:block;font-weight:400;font-size:.875rem;color:#435968;line-height:1.45;margin-top:3px}
+.reimage-payment fieldset p{font-size:.94rem;color:#435968}
+.reimage-payment :focus-visible{outline:2px solid #0e417c;outline-offset:3px}
+.reimage-payment a{color:#075cb5;text-underline-offset:3px}

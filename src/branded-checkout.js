@@ -11,17 +11,34 @@ export async function stripeClient(key){
   }
   return window.Stripe(key);
 }
-const appearance={theme:'stripe',variables:{colorPrimary:'#086b68',colorText:'#142e44',colorBackground:'#ffffff',colorDanger:'#9a2639',fontFamily:'system-ui, sans-serif',borderRadius:'8px',spacingUnit:'4px'}};
+const appearance={theme:'stripe',variables:{colorPrimary:'#023671',colorText:'#142e44',colorBackground:'#ffffff',colorDanger:'#9a2639',fontFamily:'system-ui, sans-serif',borderRadius:'8px',spacingUnit:'4px'}};
 export {appearance};
 function el(tag,text){const n=document.createElement(tag);if(text)n.textContent=text;return n;}
 function input(parent,label,type,value=''){
   const l=el('label',label),i=el('input');i.type=type;i.value=value;i.required=true;l.append(i);parent.append(l);return i;
 }
 // Card fields live in processor-hosted frames. The merchant page receives payment status.
-export function mountPurchase(root,{sku,offer,email='',createSession,complete}){
+export function showSteps(list, index, listing=false){
+  const labels=listing?['Order','Business','Details','Payment']:['Order','Details','Payment'];
+  list.replaceChildren(...labels.map((label,i)=>{
+    const step=el('li',label);
+    if(i===index)step.setAttribute('aria-current','step');
+    if(i<index)step.className='done';
+    return step;
+  }));
+}
+export function mountPurchase(root,{sku,offer,email='',createSession,complete,steps,back}){
+  const listing=sku.startsWith('discover');
+  const progress=steps || el('ol');
+  progress.className='purchase-steps';
+  progress.setAttribute('aria-label','Checkout progress');
+  showSteps(progress,listing?2:1,listing);
   const split=['foundation','business-hub','operations'].includes(sku);
   const form=el('form');form.className='reimage-payment';
-  form.append(el('h2','Billing details'));
+  if(back){
+    const previous=el('button',listing?'← Business details':'← Order summary');previous.type='button';previous.className='purchase-back';previous.onclick=back;form.append(previous);
+  }
+  form.append(el('h2','Contact details'));
   const emailField=input(form,'Email','email',email);emailField.autocomplete='email';emailField.readOnly=Boolean(email);
   const phone=input(form,'Phone number','tel');phone.autocomplete='tel';phone.maxLength=30;
   const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/100);
@@ -29,11 +46,17 @@ export function mountPurchase(root,{sku,offer,email='',createSession,complete}){
   const auth=el('fieldset');form.append(auth);auth.append(el('legend','Payment authorization'));
   let choice;
   if(split){
-    auth.append(el('p','Pay '+money(Math.round(offer.once*.4))+' today. After preview approval, '+money(offer.once-Math.round(offer.once*.4))+' is due. Your domain is connected after payment. Monthly service starts at launch at '+money(offer.monthly)+'. Applicable tax is added.'));
-    const select=el('select');select.setAttribute('aria-label','Final balance');select.required=true;select.add(new Option('Choose how to pay the approved balance',''));
-    select.add(new Option('I agree and will pay from my account','self'));
-    select.add(new Option('I agree and authorize RE IMAGE to charge my saved card after approval','staff'));
-    const label=el('label','Final balance');label.append(select);auth.append(label);choice=()=>select.value;
+    auth.append(el('p','Your deposit is '+money(Math.round(offer.once*.4))+'. The balance of '+money(offer.once-Math.round(offer.once*.4))+' is due after preview approval. Applicable tax is added.'));
+    const options=el('fieldset');options.className='balance-choices';options.append(el('legend','How will you pay the final balance?'));auth.append(options);
+    for(const [value,title,description] of [
+      ['self','Pay in my account','I’ll sign in and pay after approving the preview.'],
+      ['staff','Authorize my saved card','I authorize RE IMAGE to charge my saved card for the final balance after I approve the preview.']
+    ]){
+      const label=el('label'),radio=el('input'),copy=el('span');radio.type='radio';radio.name='balancecard';radio.value=value;radio.required=true;
+      copy.append(el('strong',title),el('small',description));label.append(radio,copy);options.append(label);
+    }
+    choice=()=>options.querySelector(':checked')?.value;
+
   }else{
     const label=el('label'),check=el('input');check.type='checkbox';check.required=true;
     label.append(check,document.createTextNode(offer.weekly?' I agree to six months of weekly payments at '+money(offer.weekly)+' plus applicable tax.':
@@ -42,7 +65,7 @@ export function mountPurchase(root,{sku,offer,email='',createSession,complete}){
   }
   auth.append(terms);
   const start=el('button','Continue to payment');start.className='btn btn-primary';form.append(start);
-  const feedback=el('p');feedback.setAttribute('role','status');root.replaceChildren(form,feedback);
+  const feedback=el('p');feedback.setAttribute('role','status');root.replaceChildren(...(steps?[]:[progress]),form,feedback);
   let session,checkout,actions,busy=false;const mounted=[];
   const payment=el('section');payment.className='reimage-payment';payment.hidden=true;root.append(payment);
   form.onsubmit=async e=>{
@@ -58,6 +81,7 @@ export function mountPurchase(root,{sku,offer,email='',createSession,complete}){
       if(!root.isConnected)return;
       actions=ready.actions;
       payment.replaceChildren();form.hidden=true;payment.hidden=false;
+      showSteps(progress,listing?3:2,listing);payment.append(el('h2','Payment'));progress.scrollIntoView({block:'start'});
       function mount(label,component){const host=el('div');payment.append(el('h3',label),host);component.mount(host);mounted.push(component);}
       if(offer.ship)mount('Shipping address',checkout.createShippingAddressElement({fields:{phone:'never'}}));
       mount('Billing name and address',checkout.createBillingAddressElement({fields:{phone:'never'}}));
@@ -81,7 +105,7 @@ export function mountPurchase(root,{sku,offer,email='',createSession,complete}){
       busy=false;render(actions.getSession());feedback.textContent='';
     }catch(err){
       for(const item of mounted.splice(0))item.destroy();
-      form.hidden=false;payment.hidden=true;feedback.textContent=err.message || 'Unable to load payment.';
+      showSteps(progress,listing?2:1,listing);form.hidden=false;payment.hidden=true;feedback.textContent=err.message || 'Unable to load payment.';
     }finally{busy=false;start.disabled=false;}
   };
   return ()=>{for(const item of mounted)item.destroy();root.replaceChildren();};

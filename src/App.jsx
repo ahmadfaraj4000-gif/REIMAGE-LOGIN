@@ -125,7 +125,7 @@ function NewPurchase({email}){
   const panel=useRef(null),[buying,setBuying]=useState(false);
   useEffect(()=>{
     if(!buying || !panel.current)return;
-    return mountPurchase(panel.current,{sku:selected,offer:offers[selected],email,
+    return mountPurchase(panel.current,{sku:selected,offer:offers[selected],email,back:()=>setBuying(false),
       async createSession(contact){
         const {data,error}=await supabase.functions.invoke('storefront/checkout',{body:{offer:selected,systemTerms:'split-v1',portalPurchase:true,...contact}});
         if(error || !data?.clientSecret)throw new Error('Unable to start checkout. Please check your contact details and try again.');
@@ -142,10 +142,10 @@ function NewPurchase({email}){
   return <details className="requests-card pad" onToggle={load}><summary>Start a purchase</summary>
     {offers && <label>Product or plan <select value={selected} disabled={buying} onChange={e=>setSelected(e.target.value)}><option value="">Select an offer</option>
       {Object.entries(offers).map(([sku,o])=><option key={sku} value={sku}>{o.title}</option>)}</select></label>}
-    {offer && <><p>{split?money(Math.round(offer.once*.4))+' deposit today · '+money(offer.once-Math.round(offer.once*.4))+' after approval · '+money(offer.monthly)+'/month from launch':
+    {offer && !buying && <><p>{split?money(Math.round(offer.once*.4))+' deposit today · '+money(offer.once-Math.round(offer.once*.4))+' after approval · '+money(offer.monthly)+'/month from launch':
       [offer.once && money(offer.once)+' one time',offer.monthly && money(offer.monthly)+'/month',offer.weekly && money(offer.weekly)+'/week for six months'].filter(Boolean).join(' · ')}. Applicable tax is shown before payment.</p>
       <p>Use {email} for this purchase. Checkout collects your name, phone and payment authorization.</p>
-      <button className="btn btn-primary" hidden={buying} onClick={buy}>{selected.startsWith('discover')?'Continue to listing details':'Continue to payment'}</button></>}
+      <button className="btn btn-primary" hidden={buying} onClick={buy}>{selected.startsWith('discover')?'Continue to listing details':'Continue to details'}</button></>}
     <div ref={panel}/>{notice && <p role="status">{notice}</p>}</details>;
 }
 
