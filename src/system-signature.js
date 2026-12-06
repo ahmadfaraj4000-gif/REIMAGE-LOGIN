@@ -1,7 +1,7 @@
 export function signAgreement(preview, customer){
   const dialog=document.createElement('dialog');dialog.className='system-signature';
   dialog.setAttribute('aria-labelledby','system-sign-title');
-  dialog.innerHTML='<form><header><h2 id="system-sign-title">Review and sign</h2><button type="button" data-close aria-label="Close agreement">Close</button></header><button type="button" data-jump>Skip to signature</button><iframe title="Website Service Agreement" sandbox></iframe><section><label>Type “I have read”<input name="ack" required autocomplete="off"></label><fieldset><legend>Customer signature</legend><label><input type="radio" name="method" value="typed" checked>Type signature</label><label><input type="radio" name="method" value="drawn">Draw signature</label></fieldset><label data-typed>Type your full name<input name="signature" autocomplete="name"></label><div data-drawn hidden><canvas width="600" height="150" aria-label="Draw your signature"></canvas><button type="button" data-clear>Clear drawing</button></div><p role="status"></p><button class="btn btn-primary" type="submit">Sign agreement and continue to payment</button></section></form>';
+  dialog.innerHTML='<form><header><h2 id="system-sign-title">Review and sign</h2><button type="button" data-close aria-label="Close agreement">Close</button></header><button type="button" data-jump>Skip to signature</button><iframe title="Website Service Agreement" sandbox></iframe><section><label class="agreement-consent"><input type="checkbox" name="ack" value="I have read" required><span>I have read and agree to the Website Service Agreement.</span></label><fieldset><legend>Customer signature</legend><label><input type="radio" name="method" value="typed" checked>Type signature</label><label><input type="radio" name="method" value="drawn">Draw signature</label></fieldset><label data-typed>Type your full name<input name="signature" autocomplete="name"></label><div data-drawn hidden><canvas width="600" height="150" aria-label="Draw your signature"></canvas><button type="button" data-clear>Clear drawing</button></div><p role="status"></p><button class="btn btn-primary" type="submit">Sign agreement and continue to payment</button></section></form>';
   const form=dialog.querySelector('form'),ack=form.elements.ack,canvas=form.querySelector('canvas'),ctx=canvas.getContext('2d');
   const strokes=[];let stroke;
   dialog.querySelector('iframe').srcdoc=preview.html;
@@ -27,7 +27,7 @@ export function signAgreement(preview, customer){
     form.onsubmit=e=>{
       e.preventDefault();const method=form.elements.method.value,name=form.elements.signature.value.trim();
       const status=form.querySelector('[role=status]');
-      if(ack.value.trim().toLowerCase()!=='i have read'){status.textContent='Type “I have read” to acknowledge the agreement.';ack.focus();return;}
+      if(!ack.checked){status.textContent='Check the box to agree before signing.';ack.focus();return;}
       if(method==='typed' && name!==customer){status.textContent='Enter the customer name exactly as shown on the agreement.';return;}
       if(method==='drawn' && !strokes.some(s=>s.length>2)){status.textContent='Draw your signature before continuing.';return;}
       result={digest:preview.digest,method,name,ack:ack.value,strokes:method==='drawn'?strokes:undefined};dialog.close();

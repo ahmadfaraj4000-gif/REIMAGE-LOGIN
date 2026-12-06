@@ -93,7 +93,7 @@ dialog.system-signature {box-sizing:border-box;margin:auto;width:min(850px,96vw)
 .system-signature header,.system-signature fieldset {display:flex;align-items:center;gap:16px;justify-content:space-between}
 .system-signature iframe {width:100%;height:38dvh;display:block;margin:12px 0;border:1px solid #d4dfe8;border-radius:10px}
 .system-signature section {display:grid;gap:12px}.system-signature label {display:grid;gap:5px}
-.system-signature input:not([type=radio]) {font:inherit;padding:9px 12px;border:1px solid #a8b6c3;border-radius:8px}
+.system-signature input:not([type=radio]):not([type=checkbox]) {font:inherit;padding:9px 12px;border:1px solid #a8b6c3;border-radius:8px}
 .system-signature fieldset {justify-content:flex-start;border:0;padding:0;flex-wrap:wrap}.system-signature fieldset label{display:flex;align-items:center}
 .system-signature button {font:inherit;cursor:pointer;padding:8px 14px;border:1px solid #bac8d5;border-radius:9px;color:#123958;background:white}
 .system-signature button[type=submit]{background:#073b73;color:white}.system-signature canvas{width:100%;height:auto;touch-action:none;border:1px solid #a6b5c4;border-radius:8px}
@@ -106,3 +106,6 @@ dialog.system-signature {box-sizing:border-box;margin:auto;width:min(850px,96vw)
 .reimage-payment .setup-plans .recommended small:first-child {font-size:.78rem;color:#035a74;font-weight:650;margin:0 0 5px}
 .reimage-payment fieldset[hidden]{display:none!important}
 @media(max-width:600px){.reimage-payment .setup-plans{grid-template-columns:1fr}}
+
+.system-signature label.agreement-consent {display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border:1px solid #bac8d5;border-radius:10px;cursor:pointer}
+.system-signature .agreement-consent input[type=checkbox] {appearance:auto!important;accent-color:#073b73;width:18px!important;height:18px!important;min-height:0!important;flex:none;margin:2px 0 0!important;padding:0!important}
