@@ -16,9 +16,15 @@
 .reimage-payment input:not([type=checkbox]):not([type=radio]),.reimage-payment select{font-size:16px;min-height:48px}
 .reimage-payment button.btn{display:block;width:100%;min-height:48px}
 .reimage-payment .purchase-back{display:block;background:none;border:0;color:#123e71;padding:0;margin:0 0 8px;font:inherit;cursor:pointer}
-.reimage-payment .balance-choices label{display:flex;align-items:flex-start;gap:10px;border:1px solid #c9d1db;border-radius:10px;padding:12px;cursor:pointer}
+.reimage-payment .balance-choices label{position:relative;display:flex;align-items:flex-start;gap:10px;border:1px solid #c9d1db;border-radius:10px;padding:12px;cursor:pointer}
 .reimage-payment .balance-choices label:has(:checked){border-color:#0e417c;background:#f0f4f8}
-.reimage-payment .balance-choices input[type=radio]{appearance:auto;flex:none;width:18px;height:18px;min-height:0;margin:2px 0 0;padding:0;accent-color:#033772}
+/* The label is the hit area. Keep the native radio for keyboard and assistive technology. */
+.reimage-payment .balance-choices label > input[type=radio] {position:absolute;opacity:0;pointer-events:none}
+.reimage-payment .balance-choices label:has(input:focus-visible) {outline:2px solid #0e417c;outline-offset:3px}
+@media (forced-colors:active) {
+  .reimage-payment .balance-choices label:has(:checked) {border:2px solid Highlight}
+}
+
 .balance-choices small{display:block;font-weight:400;font-size:.875rem;color:#435968;line-height:1.45;margin-top:3px}
 .reimage-payment fieldset p{font-size:.94rem;color:#435968}
 .reimage-payment :focus-visible{outline:2px solid #0e417c;outline-offset:3px}
@@ -57,24 +63,20 @@
 }
 
 /* Keep plan choices aligned with the checkout progress colors. */
-.reimage-payment .balance-choices input[type=radio],
 .reimage-payment .monthly-authorization input[type=checkbox] {
   appearance: none;
   box-sizing: border-box;
   border: 1.5px solid #8399ab;
   background: white;
 }
-.reimage-payment .balance-choices input[type=radio] {border-radius: 50%;}
 .reimage-payment .monthly-authorization input[type=checkbox] {border-radius: 4px;}
-.reimage-payment .balance-choices input[type=radio]:checked,
 .reimage-payment .monthly-authorization input[type=checkbox]:checked {
   background: #033772;
   border-color: #033772;
   box-shadow: inset 0 0 0 3px white;
 }
 @media (forced-colors: active) {
-  .reimage-payment .balance-choices input[type=radio],
-  .reimage-payment .monthly-authorization input[type=checkbox] {appearance: auto;}
+    .reimage-payment .monthly-authorization input[type=checkbox] {appearance: auto;}
 }
 
 .setup-discount {margin:12px 0 18px}

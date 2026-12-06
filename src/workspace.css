@@ -103,3 +103,35 @@
  .billing-account {display:grid;gap:20px}.topic-option{min-height:44px}
 }
 .offer-review .purchase-steps {margin:0}.workspace-content .billing-purchase>a{font-weight:550;color:#07548c;text-underline-offset:3px}.message-composer .composer-field{color:#314b60!important}
+
+.workspace-content details > summary {
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  min-height:46px;box-sizing:border-box;padding:10px 14px;
+  border:1px solid #c6d2df;border-radius:9px;color:#132f45;cursor:pointer;font-weight:600;list-style:none;
+}
+.workspace-content details > summary::-webkit-details-marker {display:none}
+.workspace-content details > summary::marker {content:""}
+.workspace-content details > summary::after {
+  content:"";flex:0 0 24px;height:24px;border-radius:50%;
+  background:linear-gradient(currentColor,currentColor) center/10px 1.5px no-repeat,
+    linear-gradient(currentColor,currentColor) center/1.5px 10px no-repeat,#eaf0f6;color:#123b66;
+}
+.workspace-content details[open] > summary {background:#f5f8fb;border-color:#adbfce}
+.workspace-content details[open] > summary::after {background-size:10px 1.5px,0 0}
+.workspace-content details > summary:focus-visible {outline:2px solid #0867a3;outline-offset:3px}
+
+.workspace-content .reply-form {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:12px;
+}
+.workspace-content .reply-form textarea {
+  width:100%;
+  min-height:108px;
+  resize:vertical;
+}
+.workspace-content .reply-form button {
+  justify-self:end;
+  min-height:44px;
+  padding-inline:20px;
+}
