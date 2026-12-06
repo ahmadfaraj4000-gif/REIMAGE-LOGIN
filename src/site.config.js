@@ -1,5 +1,5 @@
 export const SITE = {
-  companyName: 'RE IMAGE Business Solutions',
+  companyName: 'Reimage Business Solutions',
   portalName: 'Client Portal',
   publicWebsite: 'https://reimagebs.com',
   loginDomain: 'https://login.reimagebs.com',

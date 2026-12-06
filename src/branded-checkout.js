@@ -77,7 +77,7 @@ export function mountPurchase(root,{sku,offer,email='',contactDefaults={},create
     recommended.querySelector('span').prepend(el('small','Most popular'));recommended.classList.add('recommended');
     choice=choices('How will you pay your setup installments?','balancecard',[
       ['self','Pay in my account','I’ll sign in and pay each installment when it is due under my selected payment plan.'],
-      ['staff','Use my saved card','I authorize RE IMAGE Business Solutions to charge my deposit card for each setup installment when it is due under my selected payment plan.']
+      ['staff','Use my saved card','I authorize Reimage Business Solutions to charge my deposit card for each setup installment when it is due under my selected payment plan.']
     ]);
     const installmentMethod=auth.lastElementChild;
     const monthlyLabel=el('label');
@@ -86,14 +86,14 @@ export function mountPurchase(root,{sku,offer,email='',contactDefaults={},create
     const monthlyCopy=el('span');
     monthlyCopy.append(
       el('strong','Monthly billing authorization'),
-      el('small','I authorize RE IMAGE Business Solutions to save my deposit card and charge it '+money(offer.monthly)+' plus applicable tax every month, starting one calendar month after my last setup payment clears.')
+      el('small','I authorize Reimage Business Solutions to save my deposit card and charge it '+money(offer.monthly)+' plus applicable tax every month, starting one calendar month after my last setup payment clears.')
     );
     monthlyLabel.append(monthlyConsent,monthlyCopy);
     auth.append(monthlyLabel);
     function termsForPlan(){
       const full=planChoice()==='full';
       installmentMethod.hidden=full;installmentMethod.disabled=full;monthlyConsent.checked=false;
-      monthlyCopy.querySelector('small').textContent='I authorize RE IMAGE Business Solutions to save my card and charge '+money(offer.monthly)+' plus applicable tax every month, starting '+(full?'30 days after my domain goes live.':'one calendar month after my final setup payment clears.');
+      monthlyCopy.querySelector('small').textContent='I authorize Reimage Business Solutions to save my card and charge '+money(offer.monthly)+' plus applicable tax every month, starting '+(full?'30 days after my domain goes live.':'one calendar month after my final setup payment clears.');
     }
     planGroup.onchange=termsForPlan;termsForPlan();
   }else{

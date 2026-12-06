@@ -52,7 +52,7 @@ export function tracker(p,events){
  card.append(steps);
  const next=element('section',null,'next-action');
  const hints={
-   1:p.setup_plan==='full'?'Setup is paid in full. RE IMAGE can start onboarding.':'The deposit is recorded. RE IMAGE can start onboarding.',
+   1:p.setup_plan==='full'?'Setup is paid in full. Reimage can start onboarding.':'The deposit is recorded. Reimage can start onboarding.',
    2:'Collect the content and access needed for the build.',
    3:'Prepare the '+reviewLabel(p).toLowerCase()+' for the customer.',
    4:'Open the preview, then approve this stage or request changes.',

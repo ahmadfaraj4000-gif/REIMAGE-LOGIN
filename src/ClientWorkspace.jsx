@@ -28,12 +28,12 @@ export default function ClientWorkspace({section,email,firstName,onSignOut,child
     const action=mobile?'Close navigation':compact?'Expand sidebar':'Collapse sidebar';
     const Toggle=!mobile && compact?PanelLeftOpen:PanelLeftClose;
     return <>
-      <div className="workspace-logo"><img src={SITE.logo} alt="RE IMAGE"/></div>
+      <div className="workspace-logo"><img src={SITE.logo} alt="Reimage"/></div>
       <button className="rail-control" title={action} aria-label={action} aria-expanded={mobile || !compact} onClick={()=>{
         if(mobile)drawer.current.close();else{setCompact(!compact);localStorage.setItem('client-nav',compact?'expanded':'compact');}
       }}><Toggle/><span>{mobile?'Close menu':'Collapse'}</span></button>
       <nav aria-label="Client navigation">{sections.map(([key,label,Icon])=><a key={key} href={'/?view='+key} aria-label={label} title={label} aria-current={section===key?'page':undefined}><Icon/><span>{label}</span></a>)}</nav>
-      <div className="rail-footer"><a href="mailto:reimagebs@gmail.com" title="Email RE IMAGE" aria-label="Email RE IMAGE"><Mail/><span>Email RE IMAGE</span></a>
+      <div className="rail-footer"><a href="mailto:reimagebs@gmail.com" title="Email Reimage" aria-label="Email Reimage"><Mail/><span>Email Reimage</span></a>
       <button onClick={onSignOut} aria-label="Sign out" title="Sign out"><LogOut/><span>Sign out</span></button></div>
     </>;
   }

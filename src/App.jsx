@@ -82,7 +82,7 @@ function ShellNotice({ title, text }){
   return (
     <main className="auth-wrap">
       <section className="auth-card">
-        <img src={SITE.logo} className="auth-logo" alt="RE IMAGE logo" />
+        <img src={SITE.logo} className="auth-logo" alt="Reimage logo" />
         <div className="kicker">{SITE.portalName}</div>
         <h1>{title}</h1>
         <p className="muted">{text}</p>
@@ -118,7 +118,7 @@ function Auth({initialNotice=''}){
     } finally {setBusy(false);}
   }
   return <main className="auth-wrap"><form className="auth-card" onSubmit={submit}>
-    <img src={SITE.logo} className="auth-logo" alt="RE IMAGE"/>
+    <img src={SITE.logo} className="auth-logo" alt="Reimage"/>
     <h1>Client sign-in</h1>
     <label>Email used at checkout
       <input className="input" type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label>
@@ -322,7 +322,7 @@ function Portal({ session }){
             {loading ? (
               <p className="muted pad">Loading requests...</p>
             ) : requests.length === 0 ? (
-              <p className="muted pad">Your conversations with RE IMAGE will appear here.</p>
+              <p className="muted pad">Your conversations with Reimage will appear here.</p>
             ) : (
               requests.map(r => (
                 <button
@@ -347,7 +347,7 @@ function Portal({ session }){
                 onMessageSent={() => setMessageRevision(n=>n+1)}
               />
             ) : (
-              <p className="muted pad">Start a conversation to message the RE IMAGE team.</p>
+              <p className="muted pad">Start a conversation to message the Reimage team.</p>
             )}
           </div>
         </section>}
@@ -407,7 +407,7 @@ function RequestForm({ session, profile, onCancel, onCreated }){
       <h2>New message</h2>
       <div className="composer-grid"><label className="composer-field">Your name<input className="composer-control" autoComplete="name" value={form.first_name ?? profile.name} onChange={e=>update('first_name',e.target.value)} required/></label>
         <TopicSelect value={form.service_choice} onChange={value=>update('service_choice',value)}/></div>
-      <label className="composer-field">Message to RE IMAGE<textarea className="composer-control" value={form.message} onChange={e=>update('message',e.target.value)} required/></label>
+      <label className="composer-field">Message to Reimage<textarea className="composer-control" value={form.message} onChange={e=>update('message',e.target.value)} required/></label>
       <div className="action-row">
         <button className="btn btn-primary" disabled={busy}>Send message</button>
         <button type="button" className="btn btn-secondary" onClick={onCancel}>Cancel</button>
@@ -519,7 +519,7 @@ function RequestDetail({ request, messages, session, onMessageSent }){
               key={m.id}
               className={`bubble ${m.sender_role === 'customer' ? 'mine' : 'theirs'}`}
             >
-              <strong>{m.sender_role === 'customer' ? 'You' : 'RE IMAGE'}</strong>
+              <strong>{m.sender_role === 'customer' ? 'You' : 'Reimage'}</strong>
               <p>{m.message}</p>
               <span>{formatDate(m.created_at)}</span>
             </div>
@@ -530,7 +530,7 @@ function RequestDetail({ request, messages, session, onMessageSent }){
       <form onSubmit={sendMessage} className="reply-form">
         <textarea
           className="input"
-          aria-label="Reply to RE IMAGE" placeholder="Write a reply…"
+          aria-label="Reply to Reimage" placeholder="Write a reply…"
           value={reply}
           onChange={e => setReply(e.target.value)}
         />
