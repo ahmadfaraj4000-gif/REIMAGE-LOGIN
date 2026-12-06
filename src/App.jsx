@@ -1,3 +1,4 @@
+import SystemProject from './SystemProject';
 import ProjectAgreement from './ProjectAgreement';
 import React, { useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -144,6 +145,7 @@ function PurchaseProgress({userId}){
     {orderId && !visible.length && !status && <p>This purchase is unavailable for this account.</p>}
     {status && <p role="status">{status}</p>}
     {visible.map(o=>{
+      if(o.stages?.[0]==='System project tracker')return <SystemProject key={o.id} orderId={o.id}/>;
       const marketing=['growth-foundation','full-scale'].includes(o.offer);
       const discover=o.offer.startsWith('discover');
       const tracked=!marketing && !discover;
