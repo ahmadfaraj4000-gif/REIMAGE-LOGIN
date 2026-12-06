@@ -1,4 +1,4 @@
-import {mountPurchase} from './branded-checkout.js';
+import {mountDiscount,mountPurchase} from './branded-checkout.js';
 import './branded-checkout.css';
 import SystemProject from './SystemProject';
 import ProjectAgreement from './ProjectAgreement';
@@ -123,29 +123,42 @@ function NewPurchase({email}){
     setOffers(data.offers);setNotice('');
   }
   const panel=useRef(null),[buying,setBuying]=useState(false);
+  const discountRoot=useRef(null),[discount,setDiscount]=useState(null),[pending,setPending]=useState(false);
+  const offer=offers?.[selected], split=['foundation','business-hub','operations'].includes(selected);
+  useEffect(()=>{
+    if(!split || buying || !discountRoot.current)return;
+    return mountDiscount(discountRoot.current,{offer,initial:discount,async lookup(code){
+      const {data,error}=await supabase.functions.invoke('storefront/discount',{body:{offer:selected,promoCode:code}});
+      if(error)throw Error('This code is invalid, expired, or unavailable for this system.');
+      return data;
+    },changed(quote,incomplete){setDiscount(quote);setPending(incomplete);}});
+  },[selected,offer,buying]);
   useEffect(()=>{
     if(!buying || !panel.current)return;
-    return mountPurchase(panel.current,{sku:selected,offer:offers[selected],email,back:()=>setBuying(false),
+    return mountPurchase(panel.current,{sku:selected,offer:discount?{...offer,once:discount.setupCents}:offer,email,back:()=>setBuying(false),
       async createSession(contact){
-        const {data,error}=await supabase.functions.invoke('storefront/checkout',{body:{offer:selected,systemTerms:'split-v3',portalPurchase:true,...contact}});
+        const {data,error}=await supabase.functions.invoke('storefront/checkout',{body:{offer:selected,systemTerms:'split-v3',portalPurchase:true,...(discount?{promoCode:discount.code,quotedSetupCents:discount.setupCents}:{}),...contact}});
         if(error || !data?.clientSecret)throw new Error('Unable to start checkout. Please check your contact details and try again.');
         return data;
       },
       complete:()=>location.assign('/?checkout=complete')});
-  },[buying,selected,offers,email]);
+  },[buying,selected,offers,email,discount]);
   function buy(){
     if(selected.startsWith('discover')){location.assign('https://reimagebs.com/checkout.html?offer='+encodeURIComponent(selected));return;}
     setBuying(true);
   }
-  const offer=offers?.[selected],money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/100);
-  const split=['foundation','business-hub','operations'].includes(selected);
+  const setup=discount?.setupCents ?? offer?.once;
+  const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/100);
   return <details className="requests-card pad" onToggle={load}><summary>Start a purchase</summary>
-    {offers && <label>Product or plan <select value={selected} disabled={buying} onChange={e=>setSelected(e.target.value)}><option value="">Select an offer</option>
+    {offers && <label>Product or plan <select value={selected} disabled={buying} onChange={e=>{setDiscount(null);setPending(false);setSelected(e.target.value);}}><option value="">Select an offer</option>
       {Object.entries(offers).map(([sku,o])=><option key={sku} value={sku}>{o.title}</option>)}</select></label>}
-    {offer && !buying && <><p>{split?money(Math.round(offer.once*.4))+' deposit today · '+money(offer.once-Math.round(offer.once*.4))+' remaining in one 60% or two 30% payments · '+money(offer.monthly)+'/month starting one calendar month after final payment':
+    {offer && !buying && <>{split && <div className="setup-discount" ref={discountRoot}/>}
+      {discount && <p>Setup before tax {money(offer.once)} · Discount {money(offer.once-setup)} · Discounted setup {money(setup)}</p>}
+      <p>{split?money(Math.round(setup*.4))+' deposit today · '+money(setup-Math.round(setup*.4))+' remaining in one 60% or two 30% payments · '+money(offer.monthly)+'/month starting one calendar month after final payment':
       [offer.once && money(offer.once)+' one time',offer.monthly && money(offer.monthly)+'/month',offer.weekly && money(offer.weekly)+'/week for six months'].filter(Boolean).join(' · ')}. Applicable tax is shown before payment.</p>
+      {discount && <p>Two-payment option · {money(Math.round(setup*.3))} at midpoint and {money(setup-Math.round(setup*.4)-Math.round(setup*.3))} at completion.</p>}
       <p>Use {email} for this purchase. Checkout collects your name, phone and payment authorization.</p>
-      <button className="btn btn-primary" hidden={buying} onClick={buy}>{selected.startsWith('discover')?'Continue to listing details':'Continue to details'}</button></>}
+      <button className="btn btn-primary" hidden={buying} disabled={pending} onClick={buy}>{selected.startsWith('discover')?'Continue to listing details':'Continue to details'}</button></>}
     <div ref={panel}/>{notice && <p role="status">{notice}</p>}</details>;
 }
 

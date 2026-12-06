@@ -136,3 +136,41 @@ export function mountPurchase(root,{sku,offer,email='',createSession,complete,st
   };
   return ()=>{for(const item of mounted)item.destroy();root.replaceChildren();};
 }
+
+export function mountDiscount(root,{offer,lookup,changed,initial}){
+  const label=el('label','Discount code');
+  const input=el('input'),button=el('button','Apply'),line=el('div'),status=el('p');
+  input.id='setup-discount-code';label.htmlFor=input.id;input.type='text';input.maxLength=32;
+  input.autocomplete='off';input.spellcheck=false;input.autocapitalize='characters';
+  button.type='button';button.className='discount-action';line.className='discount-entry';
+  status.setAttribute('role','status');status.id='setup-discount-status';input.setAttribute('aria-describedby',status.id);
+  line.append(input,button);root.replaceChildren(label,line,status);
+  let applied=initial,revision=0;
+  function reset(){
+    revision++;applied=null;input.readOnly=false;button.textContent='Apply';button.disabled=!input.value.trim();
+    status.textContent='';changed(null,Boolean(input.value.trim()));
+  }
+  function confirm(quote){
+    applied=quote;input.value=quote.code;input.readOnly=true;button.textContent='Remove';button.disabled=false;
+    status.textContent='Applied to your setup price.';changed(quote,false);
+  }
+  input.oninput=reset;
+  button.onclick=async()=>{
+    if(applied){input.value='';reset();input.focus();return;}
+    const version=++revision,code=input.value.trim();
+    if(!code)return;
+    button.disabled=true;status.textContent='Checking code…';
+    try{
+      const quote=await lookup(code);
+      if(version!==revision || !root.isConnected)return;
+      if(!Number.isSafeInteger(quote?.setupCents) || quote.setupCents<167 || quote.setupCents>=offer.once || !quote.code)throw Error('Unable to apply that code.');
+      confirm(quote);
+    }catch(e){
+      if(version!==revision)return;
+      status.textContent=e.message || 'Unable to apply that code.';button.disabled=false;
+    }
+  };
+  input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();if(!button.disabled && !applied)button.click();}};
+  if(initial)confirm(initial);else reset();
+  return ()=>{revision++;root.replaceChildren();};
+}
