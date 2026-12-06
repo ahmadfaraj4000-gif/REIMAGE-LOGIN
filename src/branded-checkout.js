@@ -50,7 +50,7 @@ export function mountPurchase(root,{sku,offer,email='',createSession,complete,st
   const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n/100);
   const terms=el('a','Terms & billing');terms.href='https://reimagebs.com/terms.html';terms.target='_blank';terms.rel='noopener';
   const auth=el('fieldset');form.append(auth);auth.append(el('legend','Payment authorization'));
-  let choice, monthlyConsent, planChoice;
+  let choice, monthlyConsent, planChoice, planGroup;
   if(split){
     const deposit=Math.round(offer.once*.4);
     const midpoint=Math.round(offer.once*.3);
@@ -65,16 +65,21 @@ export function mountPurchase(root,{sku,offer,email='',createSession,complete,st
       auth.append(group);
       return ()=>group.querySelector(':checked')?.value;
     }
-    auth.append(el('p','Your 40% deposit is '+money(deposit)+' today. Applicable tax is added to each payment.'));
+
     planChoice=choices('Choose your setup payment plan','setupPlan',[
-      ['40-60','40% down · 60% at completion',money(balance)+' after you approve the completed build.'],
+      ['40-60','40% now · 60% at completion',money(deposit)+' today. '+money(balance)+' after final approval.'],
+      ['full','Pay in full',money(offer.once)+' today. Maintenance begins 30 days after your domain goes live.'],
       ['40-30-30','40% down · 30% at midpoint · 30% at completion',
         money(midpoint)+' when you receive the first demo link, then '+money(balance-midpoint)+' after you approve the completed build.']
     ]);
+    planGroup=auth.lastElementChild;planGroup.classList.add('setup-plans');
+    const recommended=planGroup.querySelector('label');recommended.querySelector('input').checked=true;
+    recommended.querySelector('span').prepend(el('small','Recommended'));recommended.classList.add('recommended');
     choice=choices('How will you pay your setup installments?','balancecard',[
       ['self','Pay in my account','I’ll sign in and pay each installment when it is due under my selected payment plan.'],
       ['staff','Use my saved card','I authorize RE IMAGE Business Solutions to charge my deposit card for each setup installment when it is due under my selected payment plan.']
     ]);
+    const installmentMethod=auth.lastElementChild;
     const monthlyLabel=el('label');
     monthlyConsent=el('input');monthlyConsent.type='checkbox';monthlyConsent.required=true;
     monthlyLabel.className='monthly-authorization';
@@ -85,6 +90,12 @@ export function mountPurchase(root,{sku,offer,email='',createSession,complete,st
     );
     monthlyLabel.append(monthlyConsent,monthlyCopy);
     auth.append(monthlyLabel);
+    function termsForPlan(){
+      const full=planChoice()==='full';
+      installmentMethod.hidden=full;installmentMethod.disabled=full;monthlyConsent.checked=false;
+      monthlyCopy.querySelector('small').textContent='I authorize RE IMAGE Business Solutions to save my card and charge '+money(offer.monthly)+' plus applicable tax every month, starting '+(full?'30 days after my domain goes live.':'one calendar month after my final setup payment clears.');
+    }
+    planGroup.onchange=termsForPlan;termsForPlan();
   }else{
     const label=el('label'),check=el('input');check.type='checkbox';check.required=true;
     label.append(check,document.createTextNode(offer.weekly?' I agree to six months of weekly payments at '+money(offer.weekly)+' plus applicable tax.':
@@ -94,6 +105,16 @@ export function mountPurchase(root,{sku,offer,email='',createSession,complete,st
   auth.append(terms);
   const start=el('button',split?'Review and sign agreement':'Continue to payment');start.className='btn btn-primary';form.append(start);
   const feedback=el('p');feedback.setAttribute('role','status');root.replaceChildren(...(steps?[]:[progress]),form,feedback);
+  if(split){
+    const planPanel=el('section');planPanel.className='reimage-payment plan-panel';
+    const previous=form.querySelector('.purchase-back');if(previous)planPanel.append(previous);
+    planPanel.append(planGroup);
+    const next=el('button','Continue to contact details');next.type='button';next.className='btn btn-primary';planPanel.append(next);
+    const edit=el('button','← Payment plan');edit.type='button';edit.className='purchase-back';form.prepend(edit);
+    form.before(planPanel);form.hidden=true;
+    next.onclick=()=>{planPanel.hidden=true;form.hidden=false;businessName.focus();};
+    edit.onclick=()=>{form.hidden=true;planPanel.hidden=false;planGroup.querySelector(':checked').focus();};
+  }
   let session,checkout,actions,busy=false;const mounted=[];
   const payment=el('section');payment.className='reimage-payment';payment.hidden=true;root.append(payment);
   form.onsubmit=async e=>{
@@ -101,7 +122,7 @@ export function mountPurchase(root,{sku,offer,email='',createSession,complete,st
     try{
       const number=phone.value.trim();
       if(!/^\d{7,15}$/.test(number.replace(/\D/g,'')))throw new Error('Enter a valid phone number, including the area code.');
-      const contact={presentation:'elements',buyerEmail:emailField.value.trim(),buyerPhone:number,approval:choice(),...(split?{businessName:businessName.value.trim(),customerName:customerName.value.trim(),monthlyAutopay:monthlyConsent.checked,setupPlan:planChoice()}:{})};
+      const contact={presentation:'elements',buyerEmail:emailField.value.trim(),buyerPhone:number,approval:split && planChoice()==='full'?'self':choice(),...(split?{businessName:businessName.value.trim(),customerName:customerName.value.trim(),monthlyAutopay:monthlyConsent.checked,setupPlan:planChoice()}:{})};
       if(split){
         const preview=await createSession({...contact,agreementPreview:true});
         const signature=await signAgreement(preview,contact.customerName);
@@ -119,7 +140,7 @@ export function mountPurchase(root,{sku,offer,email='',createSession,complete,st
       showSteps(progress,listing?3:2,listing);payment.append(el('h2','Payment'));progress.scrollIntoView({block:'start'});
       if(split){
         const plan=planChoice()==='40-30-30'?'40% today · 30% after the midpoint demo · 30% at completion':'40% today · 60% at completion';
-        payment.append(el('p',plan+'. Monthly billing starts one calendar month after your final setup payment clears.'));
+        payment.append(el('p',planChoice()==='full'?'Setup paid in full today. Monthly maintenance starts 30 days after your domain goes live.':plan+'. Monthly billing starts one calendar month after your final setup payment clears.'));
       }
       function mount(label,component){const host=el('div');payment.append(el('h3',label),host);component.mount(host);mounted.push(component);}
       if(offer.ship)mount('Shipping address',checkout.createShippingAddressElement({fields:{phone:'never'}}));

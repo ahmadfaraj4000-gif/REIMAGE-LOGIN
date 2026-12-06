@@ -17,7 +17,8 @@ function milestones(p){
     stages.push({key:phase,label:info.review});
     if(i===0 && p.setup_plan==='40-30-30')stages.push({key:'mid-pay',label:phase==='public'?'Second payment':'Midpoint payment'});
   });
-  stages.push({key:'final-pay',label:'Final payment'},{key:'domain',label:'Domain connection'});
+  if(p.setup_plan!=='full')stages.push({key:'final-pay',label:'Final payment'});
+  stages.push({key:'domain',label:'Domain connection'});
   return stages;
 }
 function currentMilestone(p){
@@ -37,8 +38,8 @@ export const isMidpoint=p=>p.setup_plan==='40-30-30' && !p.midpoint_paid_at;
 export function tracker(p,events){
  const card=element('article',null,'system-tracker');
  const split=p.setup_plan==='40-30-30',midpoint=isMidpoint(p),first=Math.round(p.setup_cents*.3);
- const plan=split?'40% deposit · 30% at midpoint · 30% at completion':'40% deposit · 60% at completion';
- card.append(element('h2',p.title),element('strong',plan),element('p','Setup '+money(p.setup_cents)+' · Deposit '+money(p.setup_cents-p.balance_cents)+(split?' · Midpoint '+money(first)+' · Final '+money(p.balance_cents-first):' · Final '+money(p.balance_cents))+' before applicable tax'));
+ const plan=p.setup_plan==='full'?'Setup paid in full':split?'40% deposit · 30% at midpoint · 30% at completion':'40% deposit · 60% at completion';
+ card.append(element('h2',p.title),element('strong',plan),element('p',p.setup_plan==='full'?money(p.setup_cents)+' setup paid before tax · Monthly maintenance begins 30 days after domain launch.':'Setup '+money(p.setup_cents)+' · Deposit '+money(p.setup_cents-p.balance_cents)+(split?' · Midpoint '+money(first)+' · Final '+money(p.balance_cents-first):' · Final '+money(p.balance_cents))+' before applicable tax'));
  const stages=milestones(p),currentIndex=stages.findIndex(s=>s.key===currentMilestone(p));
  const steps=element('ol');steps.className='project-milestones';
  steps.style.setProperty('--stage-count',String(stages.length));steps.setAttribute('aria-label','Project milestones');
@@ -51,7 +52,7 @@ export function tracker(p,events){
  card.append(steps);
  const next=element('section',null,'next-action');
  const hints={
-   1:'The deposit is recorded. RE IMAGE can start onboarding.',
+   1:p.setup_plan==='full'?'Setup is paid in full. RE IMAGE can start onboarding.':'The deposit is recorded. RE IMAGE can start onboarding.',
    2:'Collect the content and access needed for the build.',
    3:'Prepare the '+reviewLabel(p).toLowerCase()+' for the customer.',
    4:'Open the preview, then approve this stage or request changes.',
@@ -61,7 +62,7 @@ export function tracker(p,events){
  };
  next.append(element('h3',p.step===7?'Live':stages[currentIndex].label),element('p',hints[p.step]));
  if(p.first_monthly_charge_at)next.append(element('p','First monthly billing date: '+new Intl.DateTimeFormat('en-US',{dateStyle:'long',timeZone:'America/New_York'}).format(new Date(p.first_monthly_charge_at))));
- if(p.step<6)next.append(element('p','Your website stays on its preview address until the final payment clears.'));
+ if(p.step<6 && p.setup_plan!=='full')next.append(element('p','Your website stays on its preview address until the final payment clears.'));
  if(p.step>=4 && p.preview_url && /^https:\/\//.test(p.preview_url)){
    const a=element('a','Open website preview ↗');a.href=p.preview_url;a.target='_blank';a.rel='noopener noreferrer';next.append(a);
  }

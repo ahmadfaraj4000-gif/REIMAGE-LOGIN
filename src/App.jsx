@@ -154,7 +154,7 @@ function NewPurchase({email}){
       {Object.entries(offers).map(([sku,o])=><option key={sku} value={sku}>{o.title}</option>)}</select></label>}
     {offer && !buying && <>{split && <div className="setup-discount" ref={discountRoot}/>}
       {discount && <p>Setup before tax {money(offer.once)} · Discount {money(offer.once-setup)} · Discounted setup {money(setup)}</p>}
-      <p>{split?money(Math.round(setup*.4))+' deposit today · '+money(setup-Math.round(setup*.4))+' remaining in one 60% or two 30% payments · '+money(offer.monthly)+'/month starting one calendar month after final payment':
+      <p>{split?money(setup)+' setup · Pay in full or choose a 40% deposit · '+money(offer.monthly)+'/month':
       [offer.once && money(offer.once)+' one time',offer.monthly && money(offer.monthly)+'/month',offer.weekly && money(offer.weekly)+'/week for six months'].filter(Boolean).join(' · ')}. Applicable tax is shown before payment.</p>
       {discount && <p>Two-payment option · {money(Math.round(setup*.3))} at midpoint and {money(setup-Math.round(setup*.4)-Math.round(setup*.3))} at completion.</p>}
       <p>Use {email} for this purchase. Checkout collects your name, phone and payment authorization.</p>

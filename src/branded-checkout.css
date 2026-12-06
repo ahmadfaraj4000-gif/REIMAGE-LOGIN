@@ -98,3 +98,11 @@ dialog.system-signature {box-sizing:border-box;margin:auto;width:min(850px,96vw)
 .system-signature button {font:inherit;cursor:pointer;padding:8px 14px;border:1px solid #bac8d5;border-radius:9px;color:#123958;background:white}
 .system-signature button[type=submit]{background:#073b73;color:white}.system-signature canvas{width:100%;height:auto;touch-action:none;border:1px solid #a6b5c4;border-radius:8px}
 .system-signature [hidden]{display:none!important}
+
+.reimage-payment .setup-plans {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 16px}
+.reimage-payment .setup-plans legend {margin-bottom:14px;font-size:1.2rem;font-weight:600}
+.reimage-payment .setup-plans label {margin:0;padding:16px;min-width:0}
+.reimage-payment .setup-plans label:last-child {grid-column:1/-1;padding:12px 16px}
+.reimage-payment .setup-plans .recommended small:first-child {font-size:.78rem;color:#035a74;font-weight:650;margin:0 0 5px}
+.reimage-payment fieldset[hidden]{display:none!important}
+@media(max-width:600px){.reimage-payment .setup-plans{grid-template-columns:1fr}}
