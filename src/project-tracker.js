@@ -1,6 +1,33 @@
 import './project-tracker.css';
-export const labels=['Deposit received','Onboarding','In production','Customer review','Final payment','Domain connection','Live'];
-const hints=['RE IMAGE starts onboarding next.','RE IMAGE gathers the content and access needed for your build.','RE IMAGE is building your system and will share a preview here.','Review the preview. Approve it for launch or tell us what needs changing.','The preview is approved. Pay the remaining setup balance here.','Balance received. RE IMAGE can now connect the domain.','Your website is live.'];
+const reviews={
+  public:{build:'Public pages',review:'Public pages demo'},
+  admin:{review:'Admin portal demo'},
+  client:{build:'Client portal',review:'Client portal review'},
+  midpoint:{review:'Midpoint review'},
+  finished:{review:'Final approval'}
+};
+export function currentReview(p){
+  return p.review_path[Math.min(p.approved_reviews-(p.step===5?1:0),p.review_path.length-1)];
+}
+export const reviewLabel=p=>reviews[currentReview(p)].review;
+function milestones(p){
+  const stages=[{key:'onboard',label:'Onboarding'}];
+  p.review_path.forEach((phase,i)=>{
+    const info=reviews[phase];
+    if(info.build)stages.push({key:phase+'-build',label:info.build});
+    stages.push({key:phase,label:info.review});
+    if(i===0 && p.setup_plan==='40-30-30')stages.push({key:'mid-pay',label:phase==='public'?'Second payment':'Midpoint payment'});
+  });
+  stages.push({key:'final-pay',label:'Final payment'},{key:'domain',label:'Domain connection'});
+  return stages;
+}
+function currentMilestone(p){
+  if(p.step<=2)return 'onboard';
+  if(p.step>=6)return 'domain';
+  if(p.step===5)return isMidpoint(p)?'mid-pay':'final-pay';
+  const phase=currentReview(p);
+  return p.step===3 && reviews[phase].build?phase+'-build':phase;
+}
 export const money=cents=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(cents/100);
 export function element(tag,text,cls){
  const node=document.createElement(tag);if(text!=null)node.textContent=text;if(cls)node.className=cls;return node;
@@ -14,22 +41,30 @@ export function tracker(p,events){
  const split=p.setup_plan==='40-30-30',midpoint=isMidpoint(p),first=Math.round(p.setup_cents*.3);
  const plan=split?'40% deposit · 30% at midpoint · 30% at completion':'40% deposit · 60% at completion';
  card.append(element('h2',p.title),element('strong',plan),element('p','Setup '+money(p.setup_cents)+' · Deposit '+money(p.setup_cents-p.balance_cents)+(split?' · Midpoint '+money(first)+' · Final '+money(p.balance_cents-first):' · Final '+money(p.balance_cents))+' before applicable tax'));
- const stages=split?['Deposit','Onboarding','Build','Midpoint demo','Midpoint payment','Finish build','Final review','Final payment','Domain','Live']:labels;
- const currentIndex=p.step-1+(split && p.midpoint_paid_at?3:0);
- const steps=element('ol');if(split)steps.className='split-milestones';steps.setAttribute('aria-label','Project milestones');
- stages.forEach((label,i)=>{
+ const stages=milestones(p),currentIndex=stages.findIndex(s=>s.key===currentMilestone(p));
+ const steps=element('ol');steps.className='project-milestones';
+ steps.style.setProperty('--stage-count',String(stages.length));steps.setAttribute('aria-label','Project milestones');
+ stages.forEach(({label},i)=>{
    const done=i<currentIndex || p.step===7,current=i===currentIndex;
    const row=element('li',null,'milestone'+(done?' complete':''));
-   if(current)row.setAttribute('aria-current','step');
+   if(current && p.step!==7)row.setAttribute('aria-current','step');
    row.append(element('span',String(i+1),'marker'),element('strong',label),element('small',done?'Done':current?'Current':'Upcoming'));steps.append(row);
  });
  card.append(steps);
  const next=element('section',null,'next-action');
- const midpointHints={3:'Prepare the midpoint demo for customer review.',4:'Review the midpoint demo and approve it or request changes.',5:'The demo is approved. The first 30% installment is due.'};
- next.append(element('h3',stages[currentIndex]),element('p',(midpoint && midpointHints[p.step]) || hints[p.step-1]));
+ const hints={
+   1:'The deposit is recorded. RE IMAGE can start onboarding.',
+   2:'Collect the content and access needed for the build.',
+   3:'Prepare the '+reviewLabel(p).toLowerCase()+' for the customer.',
+   4:'Open the preview, then approve this stage or request changes.',
+   5:midpoint?'The first demo is approved. The 30% midpoint installment is due.':'The completed build is approved. The final setup payment is due.',
+   6:'The setup balance is paid. Connect the domain and confirm launch.',
+   7:'Your website is live.'
+ };
+ next.append(element('h3',p.step===7?'Live':stages[currentIndex].label),element('p',hints[p.step]));
  if(p.first_monthly_charge_at)next.append(element('p','First monthly billing date: '+new Intl.DateTimeFormat('en-US',{dateStyle:'long',timeZone:'America/New_York'}).format(new Date(p.first_monthly_charge_at))));
  if(p.step<6)next.append(element('p','Your website stays on its preview address until the final payment clears.'));
- if(p.preview_url && /^https:\/\//.test(p.preview_url)){
+ if(p.step>=4 && p.preview_url && /^https:\/\//.test(p.preview_url)){
    const a=element('a','Open website preview ↗');a.href=p.preview_url;a.target='_blank';a.rel='noopener noreferrer';next.append(a);
  }
  card.append(next);
@@ -52,7 +87,7 @@ export function tracker(p,events){
  return {card,next,status,history,button};
 }
 export async function updateProject(db,p,action,{message='',link='',delivery='portal'}={}){
- if(isMidpoint(p) && ['review','approve','revise'].includes(action))action='mid_'+action;
+ if(['review','approve','revise'].includes(action))action+=':'+currentReview(p);
  const {error}=await db.rpc('system_project_action',{project:p.id,expected:p.step,action,message,link,delivery,request_id:crypto.randomUUID()});
  if(error)throw error;
 }

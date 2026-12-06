@@ -1,7 +1,7 @@
 import React,{useEffect,useRef} from 'react';
 import {stripeClient,appearance} from './branded-checkout';
 import {supabase} from './supabaseClient';
-import {element,field,tracker,updateProject,billing,money,isMidpoint} from './project-tracker';
+import {element,field,tracker,updateProject,billing,money,isMidpoint,reviewLabel} from './project-tracker';
 
 export default function SystemProject({orderId}){
  const host=useRef(null);
@@ -24,7 +24,7 @@ export default function SystemProject({orderId}){
        const {card,next,button,status}=tracker(p,p.system_updates);
        async function advance(action,message=''){await updateProject(supabase,p,action,{message});await refresh();}
        if(p.step===4){
-         button(next,isMidpoint(p)?'Approve midpoint demo':'Approve completed build',()=>advance('approve'));
+         button(next,reviewLabel(p)==='Final approval'?'Approve finished website':'Approve '+reviewLabel(p).toLowerCase(),()=>advance('approve'));
          const remarks=field(next,'Requested changes','textarea');remarks.maxLength=2000;
          button(next,'Request changes',()=>{if(!remarks.value.trim())throw new Error('Describe the change you need.');return advance('revise',remarks.value.trim());});
        }
