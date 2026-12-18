@@ -1,3 +1,4 @@
+import {mountIntake} from './full-scale.js';
 import {signAgreement} from './system-signature.js';
 let loading;
 export async function stripeClient(key){
@@ -117,6 +118,7 @@ export function mountPurchase(root,{sku,offer,email='',contactDefaults={},create
     next.onclick=()=>{showSteps(progress,2,false,true);planPanel.hidden=true;form.hidden=false;businessName.focus();};
     edit.onclick=()=>{showSteps(progress,1,false,true);form.hidden=true;planPanel.hidden=false;planGroup.querySelector(':checked').focus();};
   }
+  const intake=sku==='full-scale'?mountIntake(form,{phone,emailField,auth,start,progress,defaults:contactDefaults || {}}):null;
   let session,checkout,actions,busy=false;const mounted=[];
   const payment=el('section');payment.className='reimage-payment';payment.hidden=true;root.append(payment);
   const placeholder=el('div');
@@ -133,11 +135,12 @@ export function mountPurchase(root,{sku,offer,email='',contactDefaults={},create
     feedback.scrollIntoView({block:'center'});
   }
   form.onsubmit=async e=>{
+    if(e.defaultPrevented)return;
     e.preventDefault();if(busy)return;busy=true;start.disabled=true;
     try{
       const number=phone.value.trim();
       if(!/^\d{7,15}$/.test(number.replace(/\D/g,'')))throw new Error('Enter a valid phone number, including the area code.');
-      const contact={presentation:'elements',buyerEmail:emailField.value.trim(),buyerPhone:number,approval:split && planChoice()==='full'?'self':choice(),...(split?{businessName:businessName.value.trim(),customerName:customerName.value.trim(),monthlyAutopay:monthlyConsent.checked,setupPlan:planChoice()}:{})};
+      const contact={...(intake?{intake:intake.values()}:{}),presentation:'elements',buyerEmail:emailField.value.trim(),buyerPhone:number,approval:split && planChoice()==='full'?'self':choice(),...(split?{businessName:businessName.value.trim(),customerName:customerName.value.trim(),monthlyAutopay:monthlyConsent.checked,setupPlan:planChoice()}:{})};
       if(split){
         showLoading('agreement');
         const preview=await createSession({...contact,agreementPreview:true});
@@ -204,7 +207,7 @@ export function mountPurchase(root,{sku,offer,email='',contactDefaults={},create
       showSteps(progress,(listing||split)?2:1,listing,split);form.hidden=false;payment.hidden=true;feedback.textContent=err.message || 'Unable to load payment.';
     }finally{placeholder.hidden=true;busy=false;start.disabled=false;}
   };
-  return ()=>{for(const item of mounted)item.destroy();root.replaceChildren();};
+  return ()=>{intake?.dispose();for(const item of mounted)item.destroy();root.replaceChildren();};
 }
 
 export function mountDiscount(root,{offer,lookup,changed,initial}){

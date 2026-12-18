@@ -5,6 +5,7 @@ import ClientWorkspace,{currentSection} from './ClientWorkspace';
 import SystemDocuments from './SystemDocuments';
 import {mountDiscount,mountPurchase} from './branded-checkout.js';
 import './branded-checkout.css';
+import './full-scale.css';
 import SystemProject from './SystemProject';
 import ProjectAgreement from './ProjectAgreement';
 import React, { useEffect, useMemo, useRef, useState } from 'react';

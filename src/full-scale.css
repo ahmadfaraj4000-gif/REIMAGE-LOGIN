@@ -1,0 +1,425 @@
+.full-intake [hidden] {
+  display: none !important;
+}
+.reimage-payment.full-intake .purchase-back {
+  display: inline-block;
+  max-width: 80%;
+  font-size: 14px;
+}
+.full-intake .intake-count {
+  float: right;
+  color: #435968;
+  font: 600 14px/44px system-ui;
+}
+.full-intake .intake-grid,
+.full-intake .intake-block {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  align-content: start;
+}
+.full-intake .intake-block label,
+.full-intake .options {
+  margin: 0;
+  min-width: 0;
+  font-size: 15px;
+}
+.full-intake small {
+  font-weight: 400;
+  color: #536573;
+}
+.full-intake textarea {
+  display: block;
+  resize: vertical;
+  font: inherit;
+  font-size: 16px;
+  color: inherit;
+  width: 100%;
+  margin-top: 5px;
+  padding: 10px;
+  border: 1px solid #aabac5;
+  border-radius: 8px;
+  box-sizing: border-box;
+  background: white;
+}
+.full-intake .options {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.full-intake .options legend,
+.full-intake strong {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 8px;
+  padding: 0;
+}
+.full-intake .options label,
+.full-intake .same-contact {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  min-height: 40px;
+  font-size: 14px;
+  line-height: 1.25;
+  font-weight: 500;
+}
+.full-intake input:is([type='radio'], [type='checkbox']) {
+  accent-color: #023671;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin: 0;
+}
+.full-intake .days {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.full-intake :is(.days, .time) label {
+  position: relative;
+  justify-content: center;
+  border: 1px solid #bccbd8;
+  border-radius: 8px;
+}
+.full-intake :is(.days, .time) input {
+  position: absolute;
+  opacity: 0;
+}
+.full-intake :is(.days, .time) label:has(:checked) {
+  background: #ecf1f7;
+  border-color: #023671;
+  color: #023671;
+  font-weight: 700;
+}
+.full-intake :is(.days, .time) label:focus-within {
+  outline: 2px solid #075cb5;
+  outline-offset: 2px;
+}
+.full-intake .intake-review details {
+  border-bottom: 1px solid #dce4ed;
+  padding: 12px 0;
+}
+.full-intake summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.full-intake dd {
+  margin: 4px 0 10px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.full-intake dt {
+  font-weight: 600;
+  font-size: 14px;
+}
+.full-intake .intake-review button {
+  margin: 0;
+  border: 0;
+  background: none;
+  color: #075cb5;
+  cursor: pointer;
+  font: inherit;
+}
+.full-intake h2:focus {
+  outline: none;
+}
+@media (min-width: 900px) {
+  .full-intake .intake-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+  .full-intake .intake-block:has(.options),
+  .full-intake .intake-block:has(select),
+  .full-intake .intake-block:has([name='notes']) {
+    grid-column: 1/-1;
+  }
+  .full-intake .intake-block:has(select),
+  .full-intake .intake-block:has([name='notes']) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .full-intake .intake-block:has(select) label:last-child {
+    grid-column: 1/-1;
+  }
+  .full-intake .time {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 899px) {
+  .checkout-page .checkout-layout:has(.full-intake:not([hidden])) {
+    padding: 8px 0;
+  }
+  .checkout-layout:has(.full-intake:not([hidden])) :is(#back, .checkout-intro) {
+    display: none;
+  }
+  .checkout-card:has(.full-intake) .purchase-steps {
+    margin: 0 0 4px;
+  }
+  .checkout-page #payment-panel .full-intake {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .full-intake .intake-grid,
+  .full-intake .intake-block {
+    gap: 12px;
+  }
+  .full-intake .options:is(.talent, .goals) {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .full-intake .days {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .full-intake fieldset {
+    margin: 12px 0;
+  }
+  @media (max-height: 720px) {
+    .full-intake .options label {
+      min-height: 34px;
+    }
+    .checkout-page .checkout-card:has(.full-intake) {
+      padding: 10px 12px;
+    }
+  }
+}
+@media (max-width: 600px) {
+  .checkout-page .checkout-layout:has(.full-intake:not([hidden])) {
+    padding: 8px 18px 24px;
+  }
+  .checkout-page .checkout-card:has(.full-intake) {
+    padding: 0;
+  }
+}
+@media (max-width: 899px) and (max-height: 630px) {
+  .full-intake textarea {
+    height: 54px;
+    padding: 6px 9px;
+  }
+  .full-intake .options:is(.goals, .talent) label {
+    min-height: 31px;
+    font-size: 13px;
+  }
+  .full-intake .intake-block {
+    gap: 8px;
+  }
+  .full-intake .intake-review details {
+    padding: 8px 0;
+  }
+  .full-intake .purchase-back,
+  .full-intake .intake-count {
+    min-height: 32px;
+    line-height: 32px;
+    margin: 0;
+  }
+  body.checkout-page #payment-panel .full-intake.reimage-payment h2 {
+    margin-bottom: 8px !important;
+  }
+  .full-intake button.btn {
+    margin-top: 9px;
+  }
+}
+@media (min-width: 900px) {
+  .checkout-layout:has(.full-intake:not([hidden])) #back {
+    display: none;
+  }
+  .checkout-page .checkout-layout:has(.full-intake:not([hidden])) {
+    padding-top: 16px;
+  }
+  .checkout-page .checkout-card:has(.full-intake:not([hidden])) {
+    padding-block: 22px;
+  }
+  .checkout-card.has-offer:has(.full-intake) > .purchase-steps {
+    margin-bottom: 14px;
+  }
+  .full-intake .options label {
+    min-height: 34px;
+  }
+  .full-intake .intake-block,
+  .full-intake .intake-grid {
+    gap: 12px 16px;
+  }
+}
+
+.full-intake .intake-review summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  list-style: none;
+  gap: 12px;
+  color: #10243b;
+}
+.full-intake .intake-review summary::-webkit-details-marker {
+  display: none;
+}
+.full-intake .intake-review summary::after {
+  content: '+';
+  font: 400 24px/1 system-ui;
+  color: #023671;
+}
+.full-intake .intake-review details[open] > summary::after {
+  content: '−';
+}
+.full-intake .intake-review details {
+  padding: 0;
+}
+.full-intake .intake-review summary {
+  min-height: 58px;
+}
+.full-intake .intake-review details:first-child {
+  border-top: 1px solid #dce4ed;
+}
+.full-intake .intake-review + fieldset label {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  line-height: 1.5;
+  font-weight: 400;
+}
+.full-intake .intake-review + fieldset input {
+  margin-top: 2px;
+}
+.full-scale-checkout .site-footer {
+  display: none;
+}
+@media (max-width: 899px) {
+  .full-scale-checkout .checkout-layout {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - 70px);
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
+  }
+  .full-scale-checkout .checkout-card,
+  .full-scale-checkout .checkout-order,
+  .full-scale-checkout #payment-panel:not(:empty) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+  .full-scale-checkout .checkout-order .btn[type='submit'] {
+    margin-top: auto;
+  }
+  .full-scale-checkout #order-review {
+    padding-bottom: 16px;
+  }
+  .full-scale-checkout #payment-panel .full-intake:not([hidden]) {
+    display: grid;
+    flex: 1;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto auto 1fr auto auto;
+  }
+  .full-intake .intake-count {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .full-intake .purchase-back {
+    grid-row: 1;
+    grid-column: 1;
+    justify-self: start;
+  }
+  .full-intake :is(h2, .intake-grid, .intake-review),
+  .full-intake > fieldset,
+  .full-intake > .btn {
+    grid-column: 1/-1;
+  }
+  .full-intake .intake-grid:has(> .intake-block:not([hidden])) {
+    align-content: start;
+    padding-bottom: 18px;
+  }
+  .full-intake .intake-grid:not(:has(> .intake-block:not([hidden]))) {
+    display: none;
+  }
+  .full-intake .intake-review + fieldset {
+    margin: 24px 0 12px;
+  }
+  .full-intake .intake-review + fieldset legend {
+    font-weight: 600;
+  }
+  .full-intake .intake-review + fieldset label {
+    margin: 12px 0;
+  }
+  .full-intake > .btn {
+    grid-row: 5;
+    align-self: end;
+  }
+  .full-intake .intake-review {
+    align-self: start;
+  }
+  .checkout-page.full-scale-checkout #payment-panel .full-intake button.btn {
+    margin-top: 0;
+  }
+}
+@media (max-width: 899px) and (min-height: 760px) {
+  .checkout-page.full-scale-checkout .checkout-layout:has(.full-intake:not([hidden])) {
+    padding: 18px 22px max(28px, env(safe-area-inset-bottom));
+  }
+  .full-scale-checkout .checkout-card:has(.full-intake) .purchase-steps {
+    margin-bottom: 16px;
+  }
+  .full-intake .intake-grid,
+  .full-intake .intake-block {
+    gap: 20px;
+  }
+  .full-intake .options label {
+    min-height: 44px;
+  }
+  .full-intake .intake-review summary {
+    min-height: 68px;
+  }
+  .full-intake .intake-block label {
+    font-size: 16px;
+  }
+  .full-intake .intake-block .options label {
+    font-size: 15px;
+  }
+  .full-intake .intake-block textarea {
+    min-height: 100px;
+  }
+  .full-intake .intake-block :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
+    margin-top: 8px;
+  }
+  .full-intake .intake-review + fieldset {
+    margin-bottom: 32px;
+  }
+  body.checkout-page #payment-panel .full-intake.reimage-payment h2 {
+    margin: 8px 0 26px !important;
+  }
+}
+@media (max-width: 899px) and (max-height: 680px) {
+  .full-intake .intake-review summary {
+    min-height: 46px;
+  }
+  .full-intake .intake-review + fieldset {
+    margin: 14px 0;
+  }
+  .full-intake .intake-review + fieldset label {
+    margin: 6px 0;
+    line-height: 1.3;
+  }
+}
+@media (max-width: 899px) and (max-height: 630px) {
+  .checkout-page.full-scale-checkout .checkout-layout:has(.full-intake:not([hidden])) {
+    padding: 0 14px 12px;
+  }
+  .full-intake .intake-grid:has(> .intake-block:not([hidden])) {
+    padding-bottom: 8px;
+  }
+  .full-intake .intake-review summary {
+    min-height: 41px;
+    font-size: 15px;
+  }
+  .full-intake .intake-review + fieldset {
+    margin: 10px 0;
+    font-size: 14px;
+  }
+  .full-intake .intake-block label {
+    font-size: 14px;
+  }
+  .full-intake .intake-block :is(input[type='text'], select) {
+    min-height: 42px;
+    padding: 7px 10px;
+  }
+  .full-intake .intake-block textarea {
+    height: 49px;
+  }
+}
