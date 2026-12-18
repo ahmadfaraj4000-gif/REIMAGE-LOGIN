@@ -118,7 +118,7 @@ export function mountPurchase(root,{sku,offer,email='',contactDefaults={},create
     next.onclick=()=>{showSteps(progress,2,false,true);planPanel.hidden=true;form.hidden=false;businessName.focus();};
     edit.onclick=()=>{showSteps(progress,1,false,true);form.hidden=true;planPanel.hidden=false;planGroup.querySelector(':checked').focus();};
   }
-  const intake=sku==='full-scale'?mountIntake(form,{phone,emailField,auth,start,progress,defaults:contactDefaults || {}}):null;
+  const intake=sku==='full-scale' && offer.intakeVersion===1?mountIntake(form,{phone,emailField,auth,start,progress,defaults:contactDefaults || {}}):null;
   let session,checkout,actions,busy=false;const mounted=[];
   const payment=el('section');payment.className='reimage-payment';payment.hidden=true;root.append(payment);
   const placeholder=el('div');
